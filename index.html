@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>На месте</title>
+<style>
+:root{color-scheme:light;--ink:#12343b;--green:#1f9d62;--line:#dde5e4}
+body{margin:0;padding:16px;font:16px system-ui,sans-serif;background:#f3f6f6;color:var(--ink)}
+[hidden]{display:none!important}
+input,button,select{box-sizing:border-box;width:100%;margin:0 0 10px;padding:13px;font:inherit;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+button{background:var(--ink);color:#fff;border:0;font-weight:600}
+h1{margin:8px 0 16px}
+#head{background:var(--ink);color:#fff;border-radius:18px;padding:18px;margin-bottom:12px}
+#summary{font-size:24px;font-weight:700}
+#tabs{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px}
+#tabs button{width:auto;flex:none;margin:0;background:#fff;color:var(--ink)}
+#tabs button.on{background:var(--green);color:#fff}
+.row{display:flex;gap:8px}
+.person{display:flex;align-items:center;gap:12px;text-align:left;background:#fff;color:var(--ink)}
+.dot{flex:none;width:16px;height:16px;border-radius:50%;background:#c5cfce}
+.here .dot{background:var(--green)}
+.here{box-shadow:inset 0 0 0 2px var(--green)}
+small{display:block;font-weight:400;color:#6b7f82;font-size:13px}
+.del{width:52px;flex:none;background:#fbe9e7;color:#b3261e}
+#admin{margin-top:20px;padding-top:12px;border-top:1px solid var(--line)}
+#msg{color:#b3261e}
+nav button{padding:14px 2px;font-size:13px}
+#gauge{position:relative;height:10px;margin:22px 0 8px;border-radius:5px;background:linear-gradient(90deg,#1f9d62,#e0b000,#d9463b)}
+#mark{position:absolute;top:-5px;width:6px;height:20px;margin-left:-3px;border-radius:3px;background:#fff;transition:left .5s}
+.duty{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+#main{padding-bottom:80px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:1px solid var(--line)}
+nav button{margin:0;border-radius:0;background:#fff;color:#6b7f82}
+nav button.on{color:var(--green);box-shadow:inset 0 3px var(--green)}
+.card{background:#fff;border-radius:16px;padding:14px;margin-bottom:12px}
+.card h3{margin:0 0 10px}
+.row>button.del,.row>button.edit{width:48px;flex:none}
+.edit{background:#e6eeee;color:var(--ink)}
+#edit,#pick{overflow:auto;position:fixed;inset:0;z-index:2;background:#0008;padding:60px 16px}
+</style>
+</head>
+<body>
+<div id="msg"></div>
+<div id="login">
+  <h1>На месте</h1>
+  <input id="nick" placeholder="Ваш ник" maxlength="30">
+  <input id="pin" type="password" inputmode="numeric" maxlength="12" placeholder="Пароль">
+  <button id="enter">Войти</button>
+</div>
+<div id="main" hidden>
+  <section id="v-people">
+    <div id="head"><div id="summary">Загрузка…</div>
+      <div id="gauge"><div id="mark"></div></div><div id="level"></div></div>
+    <input id="search" placeholder="🔍 Поиск по имени">
+    <div id="tabs"></div>
+    <div id="list"></div>
+    <div id="tools" hidden><button id="sort" class="edit"></button><button id="report" class="edit">Отправить сводку в чат</button><button id="reset" class="del" style="width:100%">Отметить всех отсутствующими</button></div>
+  </section>
+  <section id="v-duty" hidden>
+    <div class="card"><h3>🛡 Дежурят сейчас</h3><div id="now"></div></div>
+    <div class="card"><h3>⏭ Заступают</h3><div id="next"></div></div>
+    <div class="card" id="dutyedit"><h3>Изменить наряд</h3>
+      <label>Дежурный<select id="d"></select></label><label>Помощник<select id="a"></select></label>
+      <label>Заступающий дежурный<select id="nd"></select></label><label>Заступающий помощник<select id="na"></select></label>
+      <button id="shift">Смена принята: заступающие стали дежурными</button></div>
+  </section>
+  <section id="v-log" hidden><h2>За последние 6 часов</h2><div id="log"></div></section>
+  <section id="v-chat" hidden>
+    <h2>Чат</h2>
+    <div id="chat"></div>
+    <div class="row"><input id="text" maxlength="500" placeholder="Сообщение"><button id="send" style="width:70px">➤</button></div>
+  </section>
+  <section id="v-admin" hidden>
+    <div class="card"><h3>Подключения</h3><div id="online"></div></div>
+    <div class="card"><h3>Новый человек</h3>
+      <input id="name" placeholder="Имя" maxlength="50"><select id="newtab"></select><label>Уровень опасности<select id="newdanger"></select></label>
+      <button id="add">Добавить</button></div>
+    <div class="card"><h3>Вкладки</h3><div id="tablist"></div>
+      <input id="tabname" placeholder="Название новой вкладки" maxlength="30">
+      <button id="addtab">Добавить вкладку</button></div>
+    <div class="card"><h3>Статусы</h3><div id="stlist"></div>
+      <input id="stname" placeholder="Новый статус, например Отпуск" maxlength="30"><select id="stcolor"></select>
+      <label><input id="sthere" type="checkbox" style="width:auto"> Считать как «на месте»</label>
+      <button id="addst">Добавить статус</button></div>
+    <div class="card"><h3>Чат</h3><button id="lock"></button><button id="clear" class="del" style="width:100%">Очистить чат</button></div>
+    <button id="exit2">Выйти</button>
+  </section>
+  <button id="exit">Выйти</button>
+  <nav id="nav"></nav>
+</div>
+<div id="pick" hidden><div class="card"><h3 id="pname"></h3><div id="options"></div></div></div>
+<div id="edit" hidden><div class="card">
+  <input id="ename" maxlength="50"><select id="etab"></select>
+  <label id="edl">Уровень опасности<select id="edanger"></select></label>
+  <div id="estatus"><select id="ecolor"></select><label><input id="ehere" type="checkbox" style="width:auto"> Считать как «на месте»</label></div>
+  <button id="esave">Сохранить</button><button id="edel" class="del" style="width:100%">Удалить</button>
+  <button id="ecancel" class="edit" style="width:100%">Отмена</button>
+</div></div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const say = t => $('msg').textContent = t;
+const load = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+const save = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
+if (!window.firebase) say('Нет интернета. Закройте приложение и откройте снова.');
+firebase.initializeApp({
+  apiKey: "AIzaSyAdtHGWHqaTZy63Gr49lstY1urtaeTR4O8",
+  authDomain: "nameste2-93c95.firebaseapp.com",
+  projectId: "nameste2-93c95",
+  appId: "1:28008856454:web:c366c716a977ee8efd0a07"
+});
+const auth = firebase.auth(), db = firebase.firestore();
+db.settings({ experimentalAutoDetectLongPolling: true, merge: true });
+let nick = load('nick'), stops = [], people = [], tabs = [], members = [], tab = '', admin = false, timer, logs = [], msgs = [], closed = false, view = 'people', editing, custom = [], duty = {}, sorting = false;
+$('nick').value = nick;
+
+function screen(main) { $('login').hidden = main; $('main').hidden = !main; }
+const now = () => firebase.firestore.FieldValue.serverTimestamp();
+const change = (status, present) => ({ status, present, updatedBy: nick, updatedAt: now() });
+const fail = e => say('Не получилось: ' + e.code);
+const el = (tag, cls, text) => { const x = document.createElement(tag); x.className = cls; x.textContent = text || ''; return x; };
+function twice(b, action) {
+  const label = b.textContent;
+  b.onclick = () => {
+    if (b.dataset.sure) { delete b.dataset.sure; b.textContent = label; return action(); }
+    b.dataset.sure = '1'; b.textContent = 'Точно?';
+    setTimeout(() => { delete b.dataset.sure; b.textContent = label; }, 3000);
+  };
+}
+
+const colors = [['#1f9d62', 'Зелёный'], ['#c5cfce', 'Серый'], ['#e09b00', 'Жёлтый'], ['#d9463b', 'Красный'], ['#2f74d0', 'Синий'], ['#8a56c2', 'Фиолетовый']];
+['stcolor', 'ecolor'].forEach(id => colors.forEach(c => $(id).add(new Option(c[1], c[0]))));
+function statuses() {
+  const all = { yes: { id: 'yes', name: 'На месте', color: '#1f9d62', here: true },
+    no: { id: 'no', name: 'Отсутствует', color: '#c5cfce', here: false } };
+  custom.forEach(c => all[c.id] = c);
+  return Object.values(all);
+}
+const st = p => { const all = statuses(); return all.find(x => x.id === (p.status || (p.present ? 'yes' : 'no'))) || all.find(x => x.id === 'no'); };
+['newdanger', 'edanger'].forEach(id => { for (let i = 0; i <= 10; i++) $(id).add(new Option(i, i)); });
+const roles = ['d', 'a', 'nd', 'na'];
+const person = id => people.find(p => p.id === id);
+function danger() {
+  const scores = people.map(p => (p.danger || 0) * (p.id === duty.d ? 1.5 : p.id === duty.a ? 1.2 : st(p).here ? 1 : 0));
+  const max = Math.max(0, ...scores), sum = scores.reduce((a, b) => a + b, 0);
+  return Math.min(10, Math.round(max + 0.25 * (sum - max)));
+}
+const verdict = n => n + ' из 10. ' + (n === 0 ? '😌 Безопасно' : n <= 3 ? '🙂 Спокойно' : n <= 6 ? '😐 Будьте внимательны' : n <= 8 ? '😬 Опасно' : '🚨 Максимальная опасность');
+function renderDuty() {
+  [['now', 'd', 'a'], ['next', 'nd', 'na']].forEach(([box, a, b]) => {
+    $(box).textContent = '';
+    [['Дежурный', a], ['Помощник', b]].forEach(([title, key]) => {
+      const p = person(duty[key]), row = el('div', 'duty', title);
+      row.appendChild(el('b', '', p ? p.name : 'Не назначен'));
+      $(box).appendChild(row);
+    });
+  });
+  $('dutyedit').hidden = !admin;
+  roles.forEach(k => {
+    $(k).textContent = '';
+    $(k).add(new Option('Не назначен', ''));
+    people.forEach(p => $(k).add(new Option(p.name, p.id)));
+    $(k).value = person(duty[k]) ? duty[k] : '';
+  });
+}
+function move(shown, i, step) {
+  const other = shown[i + step];
+  if (!other) return;
+  const all = people.slice(), a = all.indexOf(shown[i]), b = all.indexOf(other);
+  [all[a], all[b]] = [all[b], all[a]];
+  const batch = db.batch();
+  all.forEach((p, n) => batch.update(db.collection('people').doc(p.id), { order: n }));
+  batch.commit().catch(fail);
+}
+function go(v) { view = v; render(); }
+function fill(select, value) {
+  select.textContent = '';
+  [{ id: '', name: 'Без вкладки' }, ...tabs].forEach(t => select.add(new Option(t.name, t.id)));
+  select.value = tabs.some(t => t.id === value) ? value : '';
+}
+function edit(col, item) {
+  editing = db.collection(col).doc(item.id);
+  $('ename').value = item.name;
+  $('etab').hidden = col !== 'people';
+  $('estatus').hidden = col !== 'statuses';
+  $('edel').hidden = item.id === 'yes' || item.id === 'no';
+  if (col === 'statuses') { $('ecolor').value = item.color; $('ehere').checked = item.here; }
+  fill($('etab'), item.tab);
+  $('edl').hidden = col !== 'people';
+  $('edanger').value = item.danger || 0;
+  $('edit').hidden = false;
+}
+const time = t => t ? t.toDate().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '';
+function setStatus(p, x) {
+  const batch = db.batch();
+  batch.update(db.collection('people').doc(p.id), change(x.id, x.here));
+  batch.set(db.collection('log').doc(), { name: p.name, status: x.name, present: x.here, by: nick, at: now() });
+  batch.commit().catch(fail);
+  $('pick').hidden = true;
+}
+function pick(p) {
+  $('pname').textContent = p.name;
+  $('options').textContent = '';
+  statuses().forEach(x => {
+    const b = el('button', 'person'), dot = el('span', 'dot');
+    dot.style.background = x.color;
+    b.append(dot, el('span', '', x.name));
+    b.onclick = () => setStatus(p, x);
+    $('options').appendChild(b);
+  });
+  const c = el('button', 'edit', 'Отмена');
+  c.onclick = () => $('pick').hidden = true;
+  $('options').appendChild(c);
+  $('pick').hidden = false;
+}
+function render() {
+  if (!tabs.some(t => t.id === tab)) tab = '';
+  if (view === 'admin' && !admin) view = 'people';
+  ['people', 'duty', 'log', 'chat', 'admin'].forEach(v => $('v-' + v).hidden = v !== view);
+  $('exit').hidden = view !== 'people';
+  $('nav').textContent = '';
+  [['people', 'Люди'], ['duty', 'Наряд'], ['log', 'История'], ['chat', 'Чат'], ['admin', 'Админ']].forEach(([v, label]) => {
+    if (v === 'admin' && !admin) return;
+    const b = el('button', v === view ? 'on' : '', label);
+    b.onclick = () => go(v);
+    $('nav').appendChild(b);
+  });
+  $('tabs').textContent = '';
+  [{ id: '', name: 'Все' }, ...tabs].forEach(t => {
+    const b = el('button', t.id === tab ? 'on' : '', t.name);
+    b.onclick = () => { tab = t.id; render(); };
+    $('tabs').appendChild(b);
+  });
+  const chosen = $('newtab').value;
+  fill($('newtab'), chosen);
+  $('tablist').textContent = '';
+  tabs.forEach(t => {
+    const row = el('div', 'row'), b = el('button', 'edit', '✎');
+    b.onclick = () => edit('tabs', t);
+    row.append(el('input', '', ''), b);
+    row.firstChild.value = t.name; row.firstChild.readOnly = true;
+    $('tablist').appendChild(row);
+  });
+  $('stlist').textContent = '';
+  statuses().forEach(x => {
+    const row = el('div', 'row'), name = el('input', ''), b = el('button', 'edit', '✎');
+    name.value = x.name; name.readOnly = true; name.style.borderLeft = '8px solid ' + x.color;
+    b.onclick = () => edit('statuses', x);
+    row.append(name, b);
+    $('stlist').appendChild(row);
+  });
+  $('lock').textContent = closed ? 'Открыть чат для всех' : 'Закрыть чат (пишете только вы)';
+  $('log').textContent = '';
+  logs.filter(l => l.at && Date.now() - l.at.toMillis() < 21600000).forEach(l => {
+    const card = el('div', 'card', l.name + ': ' + (l.status || (l.present ? 'На месте' : 'Отсутствует')));
+    card.appendChild(el('small', '', time(l.at) + ', отметил ' + l.by));
+    $('log').appendChild(card);
+  });
+  if (!$('log').firstChild) $('log').textContent = 'Изменений не было';
+  $('chat').textContent = '';
+  msgs.slice().reverse().forEach(m => {
+    const row = el('div', 'row'), card = el('div', 'card', m.text);
+    card.style.flex = '1';
+    card.prepend(el('small', '', m.nick + ', ' + time(m.at)));
+    row.appendChild(card);
+    if (admin) {
+      const d = el('button', 'del', '✕');
+      twice(d, () => db.collection('chat').doc(m.id).delete().catch(fail));
+      row.appendChild(d);
+    }
+    $('chat').appendChild(row);
+  });
+  $('text').disabled = $('send').disabled = closed && !admin;
+  $('text').placeholder = closed && !admin ? 'Чат закрыт' : 'Сообщение';
+  const shown = people.filter(p => !tab || p.tab === tab);
+  $('summary').textContent = 'На месте: ' + shown.filter(p => st(p).here).length + ' из ' + shown.length;
+  const on = members.filter(m => m.seen && Date.now() - m.seen.toMillis() < 150000);
+  $('online').textContent = admin ? 'В приложении сейчас: ' + on.length + ' (' + on.map(m => m.nick).join(', ') + '). Всего входили: ' + members.length : '';
+  const level = danger();
+  $('mark').style.left = level * 10 + '%';
+  $('level').textContent = 'Опасность: ' + verdict(level);
+  renderDuty();
+  $('tools').hidden = !admin;
+  $('sort').textContent = sorting ? 'Готово' : '↕ Изменить порядок';
+  const q = $('search').value.trim().toLowerCase();
+  const found = shown.filter(p => p.name.toLowerCase().includes(q));
+  $('list').textContent = '';
+  found.forEach((p, i) => {
+    const row = el('div', 'row'), b = el('button', 'person'), x = st(p), dot = el('span', 'dot');
+    dot.style.background = x.color;
+    const info = el('span', '', p.name + (p.id === duty.d ? ' 🛡' : p.id === duty.a ? ' 🤝' : '') + (admin ? ' · ⚠' + (p.danger || 0) : ''));
+    info.appendChild(el('small', '', x.name + '. ' + p.updatedBy + ', ' +
+      (p.updatedAt ? p.updatedAt.toDate().toLocaleString('ru-RU') : '')));
+    b.append(dot, info);
+    b.onclick = () => pick(p);
+    row.appendChild(b);
+    if (admin && sorting) {
+      [['↑', -1], ['↓', 1]].forEach(([label, step]) => {
+        const m = el('button', 'edit', label);
+        m.onclick = () => move(found, i, step);
+        row.appendChild(m);
+      });
+    } else if (admin) {
+      const d = el('button', 'edit', '✎');
+      d.onclick = () => edit('people', p);
+      row.appendChild(d);
+    }
+    $('list').appendChild(row);
+  });
+}
+
+function close() { stops.forEach(f => f()); stops = []; clearInterval(timer); admin = false; members = []; }
+function lost(e) { close(); save('ok', ''); screen(false); say('Нет доступа, введите пароль снова: ' + e.code); }
+function open() {
+  close(); view = 'people'; $('edit').hidden = $('pick').hidden = true; screen(true);
+  const me = db.collection('members').doc(auth.currentUser.uid);
+  const beat = () => me.update({ nick, seen: now() }).catch(() => {});
+  beat();
+  timer = setInterval(() => { beat(); render(); }, 60000);
+  const data = s => s.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }));
+  const byName = (a, b) => a.name.localeCompare(b.name, 'ru');
+  stops.push(db.collection('people').onSnapshot(s => { say(''); people = data(s).sort((a, b) => (a.order ?? 1e9) - (b.order ?? 1e9) || byName(a, b)); render(); }, lost));
+  stops.push(db.collection('tabs').onSnapshot(s => { tabs = data(s).sort(byName); render(); }, lost));
+  const since = firebase.firestore.Timestamp.fromMillis(Date.now() - 21600000);
+  stops.push(db.collection('log').where('at', '>', since).orderBy('at', 'desc').onSnapshot(s => { logs = data(s); render(); }, lost));
+  stops.push(db.collection('chat').orderBy('at', 'desc').limit(100).onSnapshot(s => { msgs = data(s); render(); }, lost));
+  stops.push(db.collection('config').doc('chat').onSnapshot(d => { closed = !!(d.exists && d.data().closed); render(); }, lost));
+  stops.push(db.collection('statuses').onSnapshot(s => { custom = data(s); render(); }, lost));
+  stops.push(db.collection('config').doc('duty').onSnapshot(d => { duty = d.data() || {}; render(); }, lost));
+  stops.push(db.collection('members').onSnapshot(s => {
+    if (!admin) db.collection('log').where('at', '<', since).limit(400).get().then(q => q.forEach(d => d.ref.delete()));
+    admin = true; members = data(s); render();
+  }, () => {}));
+}
+
+$('enter').onclick = async () => {
+  nick = $('nick').value.trim();
+  const pin = $('pin').value;
+  if (!nick || !/^\d{4,12}$/.test(pin)) return say('Введите ник и пароль');
+  say('Входим…');
+  try {
+    const user = auth.currentUser || (await auth.signInAnonymously()).user;
+    await db.collection('members').doc(user.uid).set({ pin, nick });
+    save('nick', nick); save('ok', '1'); $('pin').value = ''; say('');
+    open();
+  } catch (e) {
+    say(e.code === 'permission-denied' ? 'Неверный пароль' : 'Ошибка: ' + e.code);
+  }
+};
+$('add').onclick = () => {
+  const name = $('name').value.trim();
+  if (!name) return;
+  $('name').value = '';
+  db.collection('people').add({ name, tab: $('newtab').value, danger: +$('newdanger').value, ...change('no', false) }).catch(fail);
+};
+$('esave').onclick = () => {
+  const name = $('ename').value.trim();
+  if (!name) return;
+  const data = { name };
+  if (!$('etab').hidden) Object.assign(data, { tab: $('etab').value, danger: +$('edanger').value });
+  if (!$('estatus').hidden) Object.assign(data, { color: $('ecolor').value, here: $('ehere').checked });
+  editing.set(data, { merge: true }).catch(fail);
+  $('edit').hidden = true;
+};
+twice($('edel'), () => { editing.delete().catch(fail); $('edit').hidden = true; });
+$('ecancel').onclick = () => $('edit').hidden = true;
+$('send').onclick = () => {
+  const text = $('text').value.trim();
+  if (!text) return;
+  $('text').value = '';
+  db.collection('chat').add({ text, nick, uid: auth.currentUser.uid, at: now() }).catch(fail);
+};
+$('addst').onclick = () => {
+  const name = $('stname').value.trim();
+  if (!name) return;
+  $('stname').value = '';
+  db.collection('statuses').add({ name, color: $('stcolor').value, here: $('sthere').checked }).catch(fail);
+};
+const saveDuty = d => db.collection('config').doc('duty').set(d).catch(fail);
+roles.forEach(k => $(k).onchange = () => saveDuty({ ...duty, [k]: $(k).value }));
+twice($('shift'), () => saveDuty({ d: duty.nd || '', a: duty.na || '', nd: '', na: '' }));
+$('search').oninput = render;
+$('sort').onclick = () => { sorting = !sorting; render(); };
+$('report').onclick = () => {
+  const name = k => person(duty[k])?.name || 'не назначен';
+  const here = people.filter(p => st(p).here);
+  const text = ('Сводка. На месте ' + here.length + ' из ' + people.length + ': ' + here.map(p => p.name).join(', ') +
+    '. Дежурный: ' + name('d') + ', помощник: ' + name('a')).slice(0, 500);
+  db.collection('chat').add({ text, nick, uid: auth.currentUser.uid, at: now() }).then(() => go('chat')).catch(fail);
+};
+twice($('reset'), () => {
+  const batch = db.batch(), x = statuses().find(s => s.id === 'no');
+  people.filter(p => !tab || p.tab === tab).forEach(p => batch.update(db.collection('people').doc(p.id), change(x.id, x.here)));
+  batch.set(db.collection('log').doc(), { name: tabs.find(t => t.id === tab)?.name || 'Все', status: x.name, present: false, by: nick, at: now() });
+  batch.commit().catch(fail);
+});
+$('lock').onclick = () => db.collection('config').doc('chat').set({ closed: !closed }).catch(fail);
+twice($('clear'), () => db.collection('chat').get().then(q => Promise.all(q.docs.map(d => d.ref.delete()))).catch(fail));
+$('addtab').onclick = () => {
+  const name = $('tabname').value.trim();
+  if (!name) return;
+  $('tabname').value = '';
+  db.collection('tabs').add({ name }).catch(fail);
+};
+$('exit').onclick = $('exit2').onclick = () => { close(); save('ok', ''); screen(false); };
+const off = auth.onAuthStateChanged(user => { off(); if (user && load('ok')) open(); });
+</script>
+</body>
+</html>
