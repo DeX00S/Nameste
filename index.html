@@ -26,6 +26,20 @@ small{display:block;font-weight:400;color:#6b7f82;font-size:13px}
 #admin{margin-top:20px;padding-top:12px;border-top:1px solid var(--line)}
 #msg{color:#b3261e}
 nav button{padding:14px 2px;font-size:13px}
+#offline{position:fixed;top:0;left:0;right:0;z-index:5;padding:8px;text-align:center;background:#d9463b;color:#fff;font-weight:600}
+#notice{background:#fff7d6;border-radius:14px;padding:12px 14px;margin-bottom:12px;white-space:pre-wrap}
+#replying{padding:8px 12px;margin-bottom:8px;border-radius:10px;background:#e6eeee;font-size:14px}
+.day{text-align:center;color:#6b7f82;font-size:13px;margin:14px 0 6px}
+.msg{display:flex;flex-direction:column;align-items:flex-start;margin-bottom:8px}
+.msg.mine{align-items:flex-end}
+.bubble{max-width:85%;padding:8px 12px;border-radius:16px 16px 16px 4px;background:#fff;word-break:break-word}
+.mine .bubble{background:#d7f0e3;border-radius:16px 16px 4px 16px}
+.quote{padding:4px 8px;margin:4px 0;border-left:3px solid var(--green);background:#0001;font-size:13px}
+.bar{display:flex;gap:4px;margin-top:3px}
+.bar button{width:auto;margin:0;padding:3px 8px;font-size:13px;background:#e6eeee;color:var(--ink);border-radius:10px}
+.bar button.on{background:#bfe6d1}
+.bar .del{width:auto}
+.badge{display:inline-block;min-width:18px;margin-left:5px;padding:1px 5px;border-radius:9px;background:#d9463b;color:#fff;font-size:12px;font-weight:700}
 #gauge{position:relative;height:10px;margin:22px 0 8px;border-radius:5px;background:linear-gradient(90deg,#1f9d62,#e0b000,#d9463b)}
 #mark{position:absolute;top:-5px;width:6px;height:20px;margin-left:-3px;border-radius:3px;background:#fff;transition:left .5s}
 .duty{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
@@ -48,7 +62,9 @@ nav button.on{color:var(--green);box-shadow:inset 0 3px var(--green)}
   <input id="pin" type="password" inputmode="numeric" maxlength="12" placeholder="Пароль">
   <button id="enter">Войти</button>
 </div>
+<div id="offline" hidden>Нет связи: данные могут быть неактуальны</div>
 <div id="main" hidden>
+  <div id="notice" hidden></div>
   <section id="v-people">
     <div id="head"><div id="summary">Загрузка…</div>
       <div id="gauge"><div id="mark"></div></div><div id="level"></div></div>
@@ -58,23 +74,27 @@ nav button.on{color:var(--green);box-shadow:inset 0 3px var(--green)}
     <div id="tools" hidden><button id="sort" class="edit"></button><button id="report" class="edit">Отправить сводку в чат</button><button id="reset" class="del" style="width:100%">Отметить всех отсутствующими</button></div>
   </section>
   <section id="v-duty" hidden>
-    <div class="card"><h3>🛡 Дежурят сейчас</h3><div id="now"></div></div>
-    <div class="card"><h3>⏭ Заступают</h3><div id="next"></div></div>
-    <div class="card" id="dutyedit"><h3>Изменить наряд</h3>
-      <label>Дежурный<select id="d"></select></label><label>Помощник<select id="a"></select></label>
-      <label>Заступающий дежурный<select id="nd"></select></label><label>Заступающий помощник<select id="na"></select></label>
-      <button id="shift">Смена принята: заступающие стали дежурными</button></div>
+    <div class="card"><h3>Сейчас на смене</h3><div id="now"></div></div>
+    <div class="card"><h3>Следующие</h3><div id="next"></div></div>
+    <div class="card"><h3>📌 Объявление для всех</h3>
+      <input id="ntext" placeholder="Текст закреплённого объявления" maxlength="300">
+      <button id="nsave">Закрепить</button><button id="nclear" class="edit">Убрать объявление</button></div>
+        <div class="card" id="dutyedit"><h3>Изменить состав</h3>
+      <label>Старший<select id="d"></select></label><label>Помощник<select id="a"></select></label>
+      <label>Следующий старший<select id="nd"></select></label><label>Следующий помощник<select id="na"></select></label>
+      <button id="shift">Смена принята: следующие становятся текущими</button></div>
   </section>
   <section id="v-log" hidden><h2>За последние 6 часов</h2><div id="log"></div></section>
   <section id="v-chat" hidden>
     <h2>Чат</h2>
     <div id="chat"></div>
+    <div id="replying" hidden></div>
     <div class="row"><input id="text" maxlength="500" placeholder="Сообщение"><button id="send" style="width:70px">➤</button></div>
   </section>
   <section id="v-admin" hidden>
     <div class="card"><h3>Подключения</h3><div id="online"></div></div>
     <div class="card"><h3>Новый человек</h3>
-      <input id="name" placeholder="Имя" maxlength="50"><select id="newtab"></select><label>Уровень опасности<select id="newdanger"></select></label>
+      <input id="name" placeholder="Имя" maxlength="50"><select id="newtab"></select><label>Влияние на обстановку (0–10)<select id="newdanger"></select></label>
       <button id="add">Добавить</button></div>
     <div class="card"><h3>Вкладки</h3><div id="tablist"></div>
       <input id="tabname" placeholder="Название новой вкладки" maxlength="30">
@@ -89,10 +109,10 @@ nav button.on{color:var(--green);box-shadow:inset 0 3px var(--green)}
   <button id="exit">Выйти</button>
   <nav id="nav"></nav>
 </div>
-<div id="pick" hidden><div class="card"><h3 id="pname"></h3><div id="options"></div></div></div>
+<div id="pick" hidden><div class="card"><h3 id="pname"></h3><input id="pnote" maxlength="60" placeholder="Комментарий (необязательно)"><div id="options"></div></div></div>
 <div id="edit" hidden><div class="card">
   <input id="ename" maxlength="50"><select id="etab"></select>
-  <label id="edl">Уровень опасности<select id="edanger"></select></label>
+  <label id="edl">Влияние на обстановку (0–10)<select id="edanger"></select></label>
   <div id="estatus"><select id="ecolor"></select><label><input id="ehere" type="checkbox" style="width:auto"> Считать как «на месте»</label></div>
   <button id="esave">Сохранить</button><button id="edel" class="del" style="width:100%">Удалить</button>
   <button id="ecancel" class="edit" style="width:100%">Отмена</button>
@@ -115,7 +135,7 @@ firebase.initializeApp({
 });
 const auth = firebase.auth(), db = firebase.firestore();
 db.settings({ experimentalAutoDetectLongPolling: true, merge: true });
-let nick = load('nick'), stops = [], people = [], tabs = [], members = [], tab = '', admin = false, timer, logs = [], msgs = [], closed = false, view = 'people', editing, custom = [], duty = {}, sorting = false;
+let nick = load('nick'), stops = [], people = [], tabs = [], members = [], tab = '', admin = false, timer, logs = [], msgs = [], closed = false, view = 'people', editing, custom = [], duty = {}, sorting = false, cached = false, notice = {}, replyTo = null;
 $('nick').value = nick;
 
 function screen(main) { $('login').hidden = main; $('main').hidden = !main; }
@@ -149,11 +169,11 @@ function danger() {
   const max = Math.max(0, ...scores), sum = scores.reduce((a, b) => a + b, 0);
   return Math.min(10, Math.round(max + 0.25 * (sum - max)));
 }
-const verdict = n => n + ' из 10. ' + (n === 0 ? '😌 Безопасно' : n <= 3 ? '🙂 Спокойно' : n <= 6 ? '😐 Будьте внимательны' : n <= 8 ? '😬 Опасно' : '🚨 Максимальная опасность');
+const verdict = n => n + ' из 10. ' + (n === 0 ? '😌 Спокойная' : n <= 3 ? '🙂 Штатная' : n <= 6 ? '😐 Напряжённая' : n <= 8 ? '😬 Сложная' : '🚨 Критическая');
 function renderDuty() {
   [['now', 'd', 'a'], ['next', 'nd', 'na']].forEach(([box, a, b]) => {
     $(box).textContent = '';
-    [['Дежурный', a], ['Помощник', b]].forEach(([title, key]) => {
+    [['Старший', a], ['Помощник', b]].forEach(([title, key]) => {
       const p = person(duty[key]), row = el('div', 'duty', title);
       row.appendChild(el('b', '', p ? p.name : 'Не назначен'));
       $(box).appendChild(row);
@@ -176,7 +196,7 @@ function move(shown, i, step) {
   all.forEach((p, n) => batch.update(db.collection('people').doc(p.id), { order: n }));
   batch.commit().catch(fail);
 }
-function go(v) { view = v; render(); }
+function go(v) { view = v; render(); if (v === 'chat') window.scrollTo(0, document.body.scrollHeight); }
 function fill(select, value) {
   select.textContent = '';
   [{ id: '', name: 'Без вкладки' }, ...tabs].forEach(t => select.add(new Option(t.name, t.id)));
@@ -197,13 +217,15 @@ function edit(col, item) {
 const time = t => t ? t.toDate().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '';
 function setStatus(p, x) {
   const batch = db.batch();
-  batch.update(db.collection('people').doc(p.id), change(x.id, x.here));
-  batch.set(db.collection('log').doc(), { name: p.name, status: x.name, present: x.here, by: nick, at: now() });
+  const note = $('pnote').value.trim();
+  batch.update(db.collection('people').doc(p.id), { ...change(x.id, x.here), note });
+  batch.set(db.collection('log').doc(), { note, name: p.name, status: x.name, present: x.here, by: nick, at: now() });
   batch.commit().catch(fail);
   $('pick').hidden = true;
 }
 function pick(p) {
   $('pname').textContent = p.name;
+  $('pnote').value = p.note || '';
   $('options').textContent = '';
   statuses().forEach(x => {
     const b = el('button', 'person'), dot = el('span', 'dot');
@@ -222,10 +244,18 @@ function render() {
   if (view === 'admin' && !admin) view = 'people';
   ['people', 'duty', 'log', 'chat', 'admin'].forEach(v => $('v-' + v).hidden = v !== view);
   $('exit').hidden = view !== 'people';
+  $('offline').hidden = navigator.onLine && !cached;
+  $('notice').hidden = !notice.text;
+  $('notice').textContent = '📌 ' + (notice.text || '') + (notice.by ? ' — ' + notice.by : '');
+  const ms = m => m.at ? m.at.toMillis() : Date.now();
+  if (view === 'chat' && msgs.length) save('read', String(Math.max(...msgs.map(ms))));
+  const seen = +load('read') || 0;
+  const unread = view === 'chat' ? 0 : msgs.filter(m => ms(m) > seen && m.uid !== auth.currentUser?.uid).length;
   $('nav').textContent = '';
-  [['people', 'Люди'], ['duty', 'Наряд'], ['log', 'История'], ['chat', 'Чат'], ['admin', 'Админ']].forEach(([v, label]) => {
+  [['people', 'Люди'], ['duty', 'Инфо'], ['log', 'История'], ['chat', 'Чат'], ['admin', 'Админ']].forEach(([v, label]) => {
     if (v === 'admin' && !admin) return;
     const b = el('button', v === view ? 'on' : '', label);
+    if (v === 'chat' && unread) b.appendChild(el('span', 'badge', unread > 99 ? '99+' : unread));
     b.onclick = () => go(v);
     $('nav').appendChild(b);
   });
@@ -256,24 +286,44 @@ function render() {
   $('lock').textContent = closed ? 'Открыть чат для всех' : 'Закрыть чат (пишете только вы)';
   $('log').textContent = '';
   logs.filter(l => l.at && Date.now() - l.at.toMillis() < 21600000).forEach(l => {
-    const card = el('div', 'card', l.name + ': ' + (l.status || (l.present ? 'На месте' : 'Отсутствует')));
+    const card = el('div', 'card', l.name + ': ' + (l.status || (l.present ? 'На месте' : 'Отсутствует')) + (l.note ? ' (' + l.note + ')' : ''));
     card.appendChild(el('small', '', time(l.at) + ', отметил ' + l.by));
     $('log').appendChild(card);
   });
   if (!$('log').firstChild) $('log').textContent = 'Изменений не было';
   $('chat').textContent = '';
+  const myId = auth.currentUser?.uid, ems = ['👍', '❤️', '😂', '😮'];
+  const hue = n => 'hsl(' + ([...n].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 360) + ',55%,38%)';
+  let day = '', prev = null;
   msgs.slice().reverse().forEach(m => {
-    const row = el('div', 'row'), card = el('div', 'card', m.text);
-    card.style.flex = '1';
-    card.prepend(el('small', '', m.nick + ', ' + time(m.at)));
-    row.appendChild(card);
+    const d = m.at ? m.at.toDate() : new Date(), dl = d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+    if (dl !== day) { day = dl; prev = null; $('chat').appendChild(el('div', 'day', dl)); }
+    const mine = m.uid === myId, wrap = el('div', 'msg' + (mine ? ' mine' : '')), bubble = el('div', 'bubble');
+    if (!mine && prev !== m.uid) { const n = el('b', '', m.nick); n.style.color = hue(m.nick); bubble.appendChild(n); }
+    prev = m.uid;
+    if (m.reply) bubble.appendChild(el('div', 'quote', m.reply.nick + ': ' + m.reply.text));
+    bubble.append(el('div', '', m.text), el('small', '', time(m.at)));
+    const bar = el('div', 'bar');
+    ems.forEach((e, i) => {
+      const list = m['r' + i] || [], has = list.includes(myId);
+      const b = el('button', has ? 'on' : '', e + (list.length ? ' ' + list.length : ''));
+      const op = has ? firebase.firestore.FieldValue.arrayRemove(myId) : firebase.firestore.FieldValue.arrayUnion(myId);
+      b.onclick = () => db.collection('chat').doc(m.id).update({ ['r' + i]: op }).catch(fail);
+      bar.appendChild(b);
+    });
+    const r = el('button', '', '↩');
+    r.onclick = () => { replyTo = { nick: m.nick, text: m.text.slice(0, 60) }; render(); $('text').focus(); };
+    bar.appendChild(r);
     if (admin) {
-      const d = el('button', 'del', '✕');
-      twice(d, () => db.collection('chat').doc(m.id).delete().catch(fail));
-      row.appendChild(d);
+      const x = el('button', 'del', '✕');
+      twice(x, () => db.collection('chat').doc(m.id).delete().catch(fail));
+      bar.appendChild(x);
     }
-    $('chat').appendChild(row);
+    wrap.append(bubble, bar);
+    $('chat').appendChild(wrap);
   });
+  $('replying').hidden = !replyTo;
+  $('replying').textContent = replyTo ? '↩ ' + replyTo.nick + ': ' + replyTo.text + ' (нажмите, чтобы отменить)' : '';
   $('text').disabled = $('send').disabled = closed && !admin;
   $('text').placeholder = closed && !admin ? 'Чат закрыт' : 'Сообщение';
   const shown = people.filter(p => !tab || p.tab === tab);
@@ -282,7 +332,7 @@ function render() {
   $('online').textContent = admin ? 'В приложении сейчас: ' + on.length + ' (' + on.map(m => m.nick).join(', ') + '). Всего входили: ' + members.length : '';
   const level = danger();
   $('mark').style.left = level * 10 + '%';
-  $('level').textContent = 'Опасность: ' + verdict(level);
+  $('level').textContent = 'Обстановка: ' + verdict(level);
   renderDuty();
   $('tools').hidden = !admin;
   $('sort').textContent = sorting ? 'Готово' : '↕ Изменить порядок';
@@ -292,8 +342,8 @@ function render() {
   found.forEach((p, i) => {
     const row = el('div', 'row'), b = el('button', 'person'), x = st(p), dot = el('span', 'dot');
     dot.style.background = x.color;
-    const info = el('span', '', p.name + (p.id === duty.d ? ' 🛡' : p.id === duty.a ? ' 🤝' : '') + (admin ? ' · ⚠' + (p.danger || 0) : ''));
-    info.appendChild(el('small', '', x.name + '. ' + p.updatedBy + ', ' +
+    const info = el('span', '', p.name + (p.id === duty.d ? ' ★' : p.id === duty.a ? ' ☆' : '') + (admin ? ' · ⚠' + (p.danger || 0) : ''));
+    info.appendChild(el('small', '', x.name + (p.note ? ' · ' + p.note : '') + '. ' + p.updatedBy + ', ' +
       (p.updatedAt ? p.updatedAt.toDate().toLocaleString('ru-RU') : '')));
     b.append(dot, info);
     b.onclick = () => pick(p);
@@ -316,21 +366,22 @@ function render() {
 function close() { stops.forEach(f => f()); stops = []; clearInterval(timer); admin = false; members = []; }
 function lost(e) { close(); save('ok', ''); screen(false); say('Нет доступа, введите пароль снова: ' + e.code); }
 function open() {
-  close(); view = 'people'; $('edit').hidden = $('pick').hidden = true; screen(true);
+  close(); view = 'people'; if (!load('read')) save('read', String(Date.now())); $('edit').hidden = $('pick').hidden = true; screen(true);
   const me = db.collection('members').doc(auth.currentUser.uid);
   const beat = () => me.update({ nick, seen: now() }).catch(() => {});
   beat();
   timer = setInterval(() => { beat(); render(); }, 60000);
   const data = s => s.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }));
   const byName = (a, b) => a.name.localeCompare(b.name, 'ru');
-  stops.push(db.collection('people').onSnapshot(s => { say(''); people = data(s).sort((a, b) => (a.order ?? 1e9) - (b.order ?? 1e9) || byName(a, b)); render(); }, lost));
+  stops.push(db.collection('people').onSnapshot({ includeMetadataChanges: true }, s => { cached = s.metadata.fromCache; say(''); people = data(s).sort((a, b) => (a.order ?? 1e9) - (b.order ?? 1e9) || byName(a, b)); render(); }, lost));
   stops.push(db.collection('tabs').onSnapshot(s => { tabs = data(s).sort(byName); render(); }, lost));
   const since = firebase.firestore.Timestamp.fromMillis(Date.now() - 21600000);
   stops.push(db.collection('log').where('at', '>', since).orderBy('at', 'desc').onSnapshot(s => { logs = data(s); render(); }, lost));
-  stops.push(db.collection('chat').orderBy('at', 'desc').limit(100).onSnapshot(s => { msgs = data(s); render(); }, lost));
+  stops.push(db.collection('chat').orderBy('at', 'desc').limit(100).onSnapshot(s => { msgs = data(s); render(); if (view === 'chat') window.scrollTo(0, document.body.scrollHeight); }, lost));
   stops.push(db.collection('config').doc('chat').onSnapshot(d => { closed = !!(d.exists && d.data().closed); render(); }, lost));
   stops.push(db.collection('statuses').onSnapshot(s => { custom = data(s); render(); }, lost));
   stops.push(db.collection('config').doc('duty').onSnapshot(d => { duty = d.data() || {}; render(); }, lost));
+  stops.push(db.collection('config').doc('notice').onSnapshot(d => { notice = d.data() || {}; if (document.activeElement !== $('ntext')) $('ntext').value = notice.text || ''; render(); }, lost));
   stops.push(db.collection('members').onSnapshot(s => {
     if (!admin) db.collection('log').where('at', '<', since).limit(400).get().then(q => q.forEach(d => d.ref.delete()));
     admin = true; members = data(s); render();
@@ -372,8 +423,14 @@ $('send').onclick = () => {
   const text = $('text').value.trim();
   if (!text) return;
   $('text').value = '';
-  db.collection('chat').add({ text, nick, uid: auth.currentUser.uid, at: now() }).catch(fail);
+  db.collection('chat').add({ text, nick, uid: auth.currentUser.uid, at: now(), ...(replyTo ? { reply: replyTo } : {}) }).catch(fail);
+  replyTo = null; render();
 };
+$('text').onkeydown = e => { if (e.key === 'Enter') $('send').click(); };
+$('replying').onclick = () => { replyTo = null; render(); };
+$('nsave').onclick = () => db.collection('config').doc('notice').set({ text: $('ntext').value.trim(), by: nick }).catch(fail);
+$('nclear').onclick = () => db.collection('config').doc('notice').set({ text: '', by: nick }).catch(fail);
+addEventListener('online', render); addEventListener('offline', render);
 $('addst').onclick = () => {
   const name = $('stname').value.trim();
   if (!name) return;
@@ -389,12 +446,12 @@ $('report').onclick = () => {
   const name = k => person(duty[k])?.name || 'не назначен';
   const here = people.filter(p => st(p).here);
   const text = ('Сводка. На месте ' + here.length + ' из ' + people.length + ': ' + here.map(p => p.name).join(', ') +
-    '. Дежурный: ' + name('d') + ', помощник: ' + name('a')).slice(0, 500);
+    '. Старший: ' + name('d') + ', помощник: ' + name('a')).slice(0, 500);
   db.collection('chat').add({ text, nick, uid: auth.currentUser.uid, at: now() }).then(() => go('chat')).catch(fail);
 };
 twice($('reset'), () => {
   const batch = db.batch(), x = statuses().find(s => s.id === 'no');
-  people.filter(p => !tab || p.tab === tab).forEach(p => batch.update(db.collection('people').doc(p.id), change(x.id, x.here)));
+  people.filter(p => !tab || p.tab === tab).forEach(p => batch.update(db.collection('people').doc(p.id), { ...change(x.id, x.here), note: '' }));
   batch.set(db.collection('log').doc(), { name: tabs.find(t => t.id === tab)?.name || 'Все', status: x.name, present: false, by: nick, at: now() });
   batch.commit().catch(fail);
 });
