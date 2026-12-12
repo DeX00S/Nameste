@@ -93,6 +93,7 @@ nav button.on{color:var(--green);box-shadow:inset 0 3px var(--green)}
   </section>
   <section id="v-admin" hidden>
     <div class="card"><h3>Подключения</h3><div id="online"></div></div>
+    <div class="card"><h3>Пользователи</h3><div id="users"></div></div>
     <div class="card"><h3>Новый человек</h3>
       <input id="name" placeholder="Имя" maxlength="50"><select id="newtab"></select><label>Влияние на обстановку (0–10)<select id="newdanger"></select></label>
       <button id="add">Добавить</button></div>
@@ -330,6 +331,23 @@ function render() {
   $('summary').textContent = 'На месте: ' + shown.filter(p => st(p).here).length + ' из ' + shown.length;
   const on = members.filter(m => m.seen && Date.now() - m.seen.toMillis() < 150000);
   $('online').textContent = admin ? 'В приложении сейчас: ' + on.length + ' (' + on.map(m => m.nick).join(', ') + '). Всего входили: ' + members.length : '';
+  $('users').textContent = '';
+  const selfId = auth.currentUser?.uid, when = t => t ? t.toDate().toLocaleString('ru-RU', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+  members.slice().sort((a, b) => (b.seen?.toMillis() || 0) - (a.seen?.toMillis() || 0)).forEach(m => {
+    const row = el('div', 'row'), box = el('input', ''), live = m.seen && Date.now() - m.seen.toMillis() < 150000;
+    box.readOnly = true;
+    box.value = (live ? '🟢 ' : '⚪ ') + (m.nick || '?') + (m.banned ? ' · забанен' : ' · ' + when(m.seen));
+    if (m.banned) box.style.color = '#b3261e';
+    row.appendChild(box);
+    if (m.id !== selfId) {
+      const b = el('button', m.banned ? 'edit' : 'del', m.banned ? 'Разбан' : '🚫');
+      b.style.width = m.banned ? '80px' : '48px';
+      const flip = () => db.collection('members').doc(m.id).update({ banned: !m.banned }).catch(fail);
+      if (m.banned) b.onclick = flip; else twice(b, flip);
+      row.appendChild(b);
+    }
+    $('users').appendChild(row);
+  });
   const level = danger();
   $('mark').style.left = level * 10 + '%';
   $('level').textContent = 'Обстановка: ' + verdict(level);
@@ -399,7 +417,7 @@ $('enter').onclick = async () => {
     save('nick', nick); save('ok', '1'); $('pin').value = ''; say('');
     open();
   } catch (e) {
-    say(e.code === 'permission-denied' ? 'Неверный пароль' : 'Ошибка: ' + e.code);
+    say(e.code === 'permission-denied' ? 'Неверный пароль или доступ закрыт' : 'Ошибка: ' + e.code);
   }
 };
 $('add').onclick = () => {
