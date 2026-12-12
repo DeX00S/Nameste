@@ -84,7 +84,8 @@ nav button.on{color:var(--green);box-shadow:inset 0 3px var(--green)}
   <div id="notice" hidden></div>
   <section id="v-people">
     <div id="head"><div id="summary">Загрузка…</div>
-      <div id="gauge"><div id="mark"></div></div><div id="level"></div></div>
+      <div id="gauge"><div id="mark"></div></div><div id="level"></div>
+      <button id="pres" class="chip on" style="margin-top:10px"></button><div id="preslist" class="chips" hidden></div></div>
     <input id="search" placeholder="🔍 Поиск по имени">
     <div id="tabs"></div>
     <div id="list"></div>
@@ -172,7 +173,7 @@ const auth = firebase.auth(), db = firebase.firestore();
 db.settings({ experimentalAutoDetectLongPolling: true, merge: true });
 let dev = load('dev');
 if (!dev) { dev = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36)); save('dev', dev); }
-let nick = load('nick'), openHist = {}, roster = [], adminSec = '', perm = {}, toastT, stops = [], people = [], tabs = [], members = [], tab = '', admin = false, timer, logs = [], msgs = [], closed = false, view = 'people', editing, custom = [], duty = {}, sorting = false, cached = false, notice = {}, replyTo = null;
+let nick = load('nick'), openHist = {}, pres = [], showPres = false, roster = [], adminSec = '', perm = {}, toastT, stops = [], people = [], tabs = [], members = [], tab = '', admin = false, timer, logs = [], msgs = [], closed = false, view = 'people', editing, custom = [], duty = {}, sorting = false, cached = false, notice = {}, replyTo = null;
 $('nick').value = nick;
 
 function screen(main) { $('login').hidden = main; $('main').hidden = !main; }
@@ -439,6 +440,12 @@ function render() {
   const level = danger();
   $('mark').style.left = level * 10 + '%';
   $('level').textContent = 'Обстановка: ' + verdict(level);
+  const onl = pres.filter(live).sort((a, b) => (a.nick || '').localeCompare(b.nick || '', 'ru'));
+  $('pres').textContent = '🟢 В сети: ' + onl.length + (showPres ? ' ▴' : ' ▾');
+  $('preslist').hidden = !showPres;
+  $('preslist').textContent = '';
+  onl.forEach(m => $('preslist').appendChild(el('span', 'chip on', (m.nick || '?') + (m.id === dev ? ' (вы)' : ''))));
+  if (showPres && !onl.length) $('preslist').textContent = 'Сейчас никого';
   renderDuty();
   $('tools').hidden = !admin;
   $('sort').textContent = sorting ? '✔ Готово' : '↕ Порядок';
@@ -473,7 +480,10 @@ function close() { stops.forEach(f => f()); stops = []; clearInterval(timer); ad
 function lost(e) { close(); save('ok', ''); screen(false); say('Нет доступа, введите пароль снова: ' + e.code); }
 function open() {
   close(); view = 'people'; if (!load('read')) save('read', String(Date.now())); $('edit').hidden = $('pick').hidden = true; screen(true);
-  const beat = () => db.collection('devices').doc(dev).set({ nick, seen: now() }, { merge: true }).catch(() => {});
+  const beat = () => {
+    db.collection('devices').doc(dev).set({ nick, seen: now() }, { merge: true }).catch(() => {});
+    db.collection('presence').doc(dev).set({ nick, seen: now() }).catch(() => {});
+  };
   beat();
   timer = setInterval(() => { beat(); render(); }, 60000);
   const data = s => s.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }));
@@ -487,6 +497,7 @@ function open() {
   stops.push(db.collection('config').doc('chat').onSnapshot(d => { closed = !!(d.exists && d.data().closed); render(); }, lost));
   stops.push(db.collection('statuses').onSnapshot(s => { custom = data(s); render(); }, lost));
   stops.push(db.collection('config').doc('duty').onSnapshot(d => { duty = d.data() || {}; render(); }, lost));
+  stops.push(db.collection('presence').onSnapshot(s => { pres = data(s); render(); }, () => {}));
   stops.push(db.collection('roster').onSnapshot(s => { roster = data(s).sort(byName); render(); }, lost));
   let prevLog = true;
   stops.push(db.collection('devices').doc(dev).onSnapshot(d => {
@@ -495,10 +506,12 @@ function open() {
     prevLog = perm.canLog !== false; render();
   }, () => {}));
   stops.push(db.collection('config').doc('notice').onSnapshot(d => { notice = d.data() || {}; if (document.activeElement !== $('ntext')) $('ntext').value = notice.text || ''; render(); }, lost));
-  stops.push(db.collection('devices').onSnapshot(s => {
-    if (!admin) db.collection('log').where('at', '<', since).limit(400).get().then(q => q.forEach(d => d.ref.delete()));
-    admin = true; members = data(s); render();
-  }, () => {}));
+  db.collection('members').doc(auth.currentUser.uid).get().then(() => {
+    admin = true;
+    db.collection('log').where('at', '<', since).limit(400).get().then(q => q.forEach(d => d.ref.delete())).catch(() => {});
+    stops.push(db.collection('devices').onSnapshot(s => { members = data(s); render(); }, () => {}));
+    render();
+  }).catch(() => {});
 }
 
 $('enter').onclick = async () => {
@@ -546,6 +559,7 @@ $('replying').onclick = () => { replyTo = null; render(); };
 $('nsave').onclick = () => db.collection('config').doc('notice').set({ text: $('ntext').value.trim(), by: nick }).catch(fail);
 $('nclear').onclick = () => db.collection('config').doc('notice').set({ text: '', by: nick }).catch(fail);
 addEventListener('online', render); addEventListener('offline', render);
+$('pres').onclick = () => { showPres = !showPres; render(); };
 $('back').onclick = () => { adminSec = ''; render(); };
 $('radd').onclick = () => {
   const name = $('rname').value.trim();
