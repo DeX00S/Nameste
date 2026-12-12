@@ -39,6 +39,22 @@ nav button{padding:14px 2px;font-size:13px}
 .bar button{width:auto;margin:0;padding:3px 8px;font-size:13px;background:#e6eeee;color:var(--ink);border-radius:10px}
 .bar button.on{background:#bfe6d1}
 .bar .del{width:auto}
+nav button{white-space:pre-line;line-height:1.25}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:3px;margin:0;padding:16px;background:#fff;color:var(--ink);text-align:left;box-shadow:0 1px 4px #0001}
+.tile b{font-size:28px}
+.tile small{margin:0}
+.subhead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.subhead button{width:48px;flex:none;margin:0}
+.subhead h2{margin:0}
+.hubstat{padding:12px 14px;margin-bottom:12px;border-radius:14px;background:#e3f4ea}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{width:auto;margin:0;padding:7px 12px;font-size:14px;border-radius:999px;background:#eceff0;color:#7d8f92}
+.chip.on{background:#d7f0e3;color:#14573a}
+.dev{padding:14px;margin-bottom:10px;border-radius:16px;background:#fff;box-shadow:0 1px 4px #0001}
+.dev.banned{background:#fdeceb}
+.dev .top{display:flex;justify-content:space-between;align-items:center}
+#toast{position:fixed;left:16px;right:16px;bottom:90px;z-index:6;padding:12px;border-radius:12px;background:var(--ink);color:#fff;text-align:center}
 .badge{display:inline-block;min-width:18px;margin-left:5px;padding:1px 5px;border-radius:9px;background:#d9463b;color:#fff;font-size:12px;font-weight:700}
 #gauge{position:relative;height:10px;margin:22px 0 8px;border-radius:5px;background:linear-gradient(90deg,#1f9d62,#e0b000,#d9463b)}
 #mark{position:absolute;top:-5px;width:6px;height:20px;margin-left:-3px;border-radius:3px;background:#fff;transition:left .5s}
@@ -63,6 +79,7 @@ nav button.on{color:var(--green);box-shadow:inset 0 3px var(--green)}
   <button id="enter">Войти</button>
 </div>
 <div id="offline" hidden>Нет связи: данные могут быть неактуальны</div>
+<div id="toast" hidden></div>
 <div id="main" hidden>
   <div id="notice" hidden></div>
   <section id="v-people">
@@ -71,12 +88,12 @@ nav button.on{color:var(--green);box-shadow:inset 0 3px var(--green)}
     <input id="search" placeholder="🔍 Поиск по имени">
     <div id="tabs"></div>
     <div id="list"></div>
-    <div id="tools" hidden><button id="sort" class="edit"></button><button id="report" class="edit">Отправить сводку в чат</button><button id="reset" class="del" style="width:100%">Отметить всех отсутствующими</button></div>
+    <div id="tools" class="chips" hidden><button id="sort" class="chip on"></button><button id="report" class="chip on">Сводка в чат</button><button id="reset" class="chip">Сбросить всех</button></div>
   </section>
   <section id="v-duty" hidden>
     <div class="card"><h3>Сейчас на смене</h3><div id="now"></div></div>
     <div class="card"><h3>Следующие</h3><div id="next"></div></div>
-    <div class="card"><h3>📌 Объявление для всех</h3>
+    <div class="card" id="noticecard"><h3>📌 Объявление для всех</h3>
       <input id="ntext" placeholder="Текст закреплённого объявления" maxlength="300">
       <button id="nsave">Закрепить</button><button id="nclear" class="edit">Убрать объявление</button></div>
         <div class="card" id="dutyedit"><h3>Изменить состав</h3>
@@ -92,19 +109,36 @@ nav button.on{color:var(--green);box-shadow:inset 0 3px var(--green)}
     <div class="row"><input id="text" maxlength="500" placeholder="Сообщение"><button id="send" style="width:70px">➤</button></div>
   </section>
   <section id="v-admin" hidden>
-    <div class="card"><h3>Подключения</h3><div id="online"></div></div>
-    <div class="card"><h3>Пользователи</h3><div id="users"></div></div>
-    <div class="card"><h3>Новый человек</h3>
-      <input id="name" placeholder="Имя" maxlength="50"><select id="newtab"></select><label>Влияние на обстановку (0–10)<select id="newdanger"></select></label>
-      <button id="add">Добавить</button></div>
-    <div class="card"><h3>Вкладки</h3><div id="tablist"></div>
-      <input id="tabname" placeholder="Название новой вкладки" maxlength="30">
-      <button id="addtab">Добавить вкладку</button></div>
-    <div class="card"><h3>Статусы</h3><div id="stlist"></div>
-      <input id="stname" placeholder="Новый статус, например Отпуск" maxlength="30"><select id="stcolor"></select>
-      <label><input id="sthere" type="checkbox" style="width:auto"> Считать как «на месте»</label>
-      <button id="addst">Добавить статус</button></div>
-    <div class="card"><h3>Чат</h3><button id="lock"></button><button id="clear" class="del" style="width:100%">Очистить чат</button></div>
+    <div id="hub"><div id="hubstat" class="hubstat"></div><div id="tiles" class="tiles"></div></div>
+    <div id="sub" hidden>
+      <div class="subhead"><button id="back" class="edit">←</button><h2 id="subtitle"></h2></div>
+      <div class="pane" data-p="people" hidden>
+        <div class="card"><h3>Новый человек</h3>
+          <input id="name" placeholder="Имя" maxlength="50"><select id="newtab"></select>
+          <label>Влияние на обстановку (0–10)<select id="newdanger"></select></label>
+          <button id="add">Добавить</button></div>
+        <div class="card"><h3>Вкладки</h3><div id="tablist"></div>
+          <input id="tabname" placeholder="Название новой вкладки" maxlength="30">
+          <button id="addtab">Добавить вкладку</button></div>
+      </div>
+      <div class="pane" data-p="statuses" hidden>
+        <div class="card"><div id="stlist"></div>
+          <input id="stname" placeholder="Новый статус, например Отпуск" maxlength="30"><select id="stcolor"></select>
+          <label><input id="sthere" type="checkbox" style="width:auto"> Считать как «на месте»</label>
+          <button id="addst">Добавить статус</button></div>
+      </div>
+      <div class="pane" data-p="devices" hidden><div id="users"></div></div>
+      <div class="pane" data-p="roster" hidden>
+        <div class="card"><small>Люди, которых можно поставить на смену во вкладке «Инфо», но которых нет в общем списке.</small>
+          <div id="rlist"></div>
+          <input id="rname" placeholder="Имя" maxlength="50">
+          <label>Влияние на обстановку (0–10)<select id="rdanger"></select></label>
+          <button id="radd">Добавить</button></div>
+      </div>
+      <div class="pane" data-p="chat" hidden>
+        <div class="card"><button id="lock"></button><button id="clear" class="del" style="width:100%">Очистить чат</button></div>
+      </div>
+    </div>
     <button id="exit2">Выйти</button>
   </section>
   <button id="exit">Выйти</button>
@@ -136,7 +170,9 @@ firebase.initializeApp({
 });
 const auth = firebase.auth(), db = firebase.firestore();
 db.settings({ experimentalAutoDetectLongPolling: true, merge: true });
-let nick = load('nick'), stops = [], people = [], tabs = [], members = [], tab = '', admin = false, timer, logs = [], msgs = [], closed = false, view = 'people', editing, custom = [], duty = {}, sorting = false, cached = false, notice = {}, replyTo = null;
+let dev = load('dev');
+if (!dev) { dev = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36)); save('dev', dev); }
+let nick = load('nick'), openHist = {}, roster = [], adminSec = '', perm = {}, toastT, stops = [], people = [], tabs = [], members = [], tab = '', admin = false, timer, logs = [], msgs = [], closed = false, view = 'people', editing, custom = [], duty = {}, sorting = false, cached = false, notice = {}, replyTo = null;
 $('nick').value = nick;
 
 function screen(main) { $('login').hidden = main; $('main').hidden = !main; }
@@ -162,11 +198,14 @@ function statuses() {
   return Object.values(all);
 }
 const st = p => { const all = statuses(); return all.find(x => x.id === (p.status || (p.present ? 'yes' : 'no'))) || all.find(x => x.id === 'no'); };
-['newdanger', 'edanger'].forEach(id => { for (let i = 0; i <= 10; i++) $(id).add(new Option(i, i)); });
+['newdanger', 'edanger', 'rdanger'].forEach(id => { for (let i = 0; i <= 10; i++) $(id).add(new Option(i, i)); });
 const roles = ['d', 'a', 'nd', 'na'];
-const person = id => people.find(p => p.id === id);
+const person = id => people.find(p => p.id === id) || roster.find(r => r.id === id);
+const can = k => admin || perm[k] !== false;
+const toast = t => { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 3000); };
 function danger() {
-  const scores = people.map(p => (p.danger || 0) * (p.id === duty.d ? 1.5 : p.id === duty.a ? 1.2 : st(p).here ? 1 : 0));
+  const extra = [[duty.d, 1.5], [duty.a, 1.2]].map(([id, w]) => { const r = roster.find(x => x.id === id); return r ? (r.danger || 0) * w : 0; });
+  const scores = people.map(p => (p.danger || 0) * (p.id === duty.d ? 1.5 : p.id === duty.a ? 1.2 : st(p).here ? 1 : 0)).concat(extra);
   const max = Math.max(0, ...scores), sum = scores.reduce((a, b) => a + b, 0);
   return Math.min(10, Math.round(max + 0.25 * (sum - max)));
 }
@@ -184,7 +223,12 @@ function renderDuty() {
   roles.forEach(k => {
     $(k).textContent = '';
     $(k).add(new Option('Не назначен', ''));
-    people.forEach(p => $(k).add(new Option(p.name, p.id)));
+    [['Общий список', people], ['Только для «Инфо»', roster]].forEach(([label, list]) => {
+      if (!list.length) return;
+      const g = document.createElement('optgroup'); g.label = label;
+      list.forEach(p => g.appendChild(new Option(p.name, p.id)));
+      $(k).appendChild(g);
+    });
     $(k).value = person(duty[k]) ? duty[k] : '';
   });
 }
@@ -197,7 +241,7 @@ function move(shown, i, step) {
   all.forEach((p, n) => batch.update(db.collection('people').doc(p.id), { order: n }));
   batch.commit().catch(fail);
 }
-function go(v) { view = v; render(); if (v === 'chat') window.scrollTo(0, document.body.scrollHeight); }
+function go(v) { if (v === 'admin' && view === 'admin') adminSec = ''; view = v; render(); if (v === 'chat') window.scrollTo(0, document.body.scrollHeight); }
 function fill(select, value) {
   select.textContent = '';
   [{ id: '', name: 'Без вкладки' }, ...tabs].forEach(t => select.add(new Option(t.name, t.id)));
@@ -211,7 +255,7 @@ function edit(col, item) {
   $('edel').hidden = item.id === 'yes' || item.id === 'no';
   if (col === 'statuses') { $('ecolor').value = item.color; $('ehere').checked = item.here; }
   fill($('etab'), item.tab);
-  $('edl').hidden = col !== 'people';
+  $('edl').hidden = !['people', 'roster'].includes(col);
   $('edanger').value = item.danger || 0;
   $('edit').hidden = false;
 }
@@ -225,6 +269,7 @@ function setStatus(p, x) {
   $('pick').hidden = true;
 }
 function pick(p) {
+  if (!can('canStatus')) return toast('Администратор ограничил вам смену статусов');
   $('pname').textContent = p.name;
   $('pnote').value = p.note || '';
   $('options').textContent = '';
@@ -240,6 +285,64 @@ function pick(p) {
   $('options').appendChild(c);
   $('pick').hidden = false;
 }
+const titles = { people: '👥 Люди и вкладки', statuses: '🏷 Статусы', devices: '📱 Устройства', roster: '⭐ Состав «Инфо»', chat: '💬 Чат' };
+const live = m => m.seen && Date.now() - m.seen.toMillis() < 150000;
+const when = t => t ? t.toDate().toLocaleString('ru-RU', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+const perms = [['canStatus', '✔ Статусы'], ['canChat', '💬 Чат'], ['canNotice', '📌 Объявления'], ['canLog', '📜 История']];
+function renderDevices() {
+  $('users').textContent = '';
+  members.slice().sort((a, b) => (b.seen?.toMillis() || 0) - (a.seen?.toMillis() || 0)).forEach(m => {
+    const card = el('div', 'dev' + (m.banned ? ' banned' : '')), top = el('div', 'top'), mine = m.id === dev;
+    const name = el('b', '', (live(m) ? '🟢 ' : '⚪ ') + (m.nick || '?') + (mine ? ' (это вы)' : ''));
+    top.append(name, el('small', '', m.banned ? 'забанено' : when(m.seen)));
+    card.appendChild(top);
+    if (!mine && !m.banned) {
+      const chips = el('div', 'chips');
+      perms.forEach(([k, label]) => {
+        const on = m[k] !== false, c = el('button', 'chip' + (on ? ' on' : ''), (on ? '' : '🚫 ') + label);
+        c.onclick = () => db.collection('devices').doc(m.id).update({ [k]: !on }).catch(fail);
+        chips.appendChild(c);
+      });
+      card.appendChild(chips);
+    }
+    const row = el('div', 'row'), h = el('button', 'edit', '🕘 Ники');
+    h.onclick = () => { openHist[m.id] = !openHist[m.id]; render(); };
+    row.appendChild(h);
+    if (!mine) {
+      const b = el('button', m.banned ? 'edit' : 'del', m.banned ? 'Разбанить' : '🚫 Забанить');
+      const flip = () => db.collection('devices').doc(m.id).update({ banned: !m.banned }).catch(fail);
+      if (m.banned) b.onclick = flip; else twice(b, flip);
+      row.appendChild(b);
+    }
+    card.appendChild(row);
+    if (openHist[m.id]) card.appendChild(el('small', '', 'Ники с этого устройства: ' + (m.nicks || [m.nick]).join(', ')));
+    $('users').appendChild(card);
+  });
+}
+function renderAdmin() {
+  $('hubstat').textContent = '🟢 Сейчас в приложении: ' + members.filter(live).length + ' из ' + members.length + ' устройств';
+  $('hub').hidden = !!adminSec; $('sub').hidden = !adminSec;
+  $('subtitle').textContent = titles[adminSec] || '';
+  document.querySelectorAll('.pane').forEach(p => p.hidden = p.dataset.p !== adminSec);
+  $('tiles').textContent = '';
+  [['people', '👥', 'Люди и вкладки', people.length + ' чел., вкладок: ' + tabs.length], ['statuses', '🏷', 'Статусы', statuses().length + ' шт.'],
+   ['devices', '📱', 'Устройства', members.length + ' шт.'], ['roster', '⭐', 'Состав «Инфо»', roster.length + ' чел.'],
+   ['chat', '💬', 'Чат', closed ? 'закрыт' : 'открыт']].forEach(([k, icon, label, sub]) => {
+    const b = el('button', 'tile');
+    b.append(el('b', '', icon), el('span', '', label), el('small', '', sub));
+    b.onclick = () => { adminSec = k; render(); };
+    $('tiles').appendChild(b);
+  });
+  $('rlist').textContent = '';
+  roster.forEach(r => {
+    const row = el('div', 'row'), box = el('input', ''), b = el('button', 'edit', '✎');
+    box.readOnly = true; box.value = r.name + ' · ⚠' + (r.danger || 0);
+    b.onclick = () => edit('roster', r);
+    row.append(box, b);
+    $('rlist').appendChild(row);
+  });
+  renderDevices();
+}
 function render() {
   if (!tabs.some(t => t.id === tab)) tab = '';
   if (view === 'admin' && !admin) view = 'people';
@@ -253,7 +356,7 @@ function render() {
   const seen = +load('read') || 0;
   const unread = view === 'chat' ? 0 : msgs.filter(m => ms(m) > seen && m.uid !== auth.currentUser?.uid).length;
   $('nav').textContent = '';
-  [['people', 'Люди'], ['duty', 'Инфо'], ['log', 'История'], ['chat', 'Чат'], ['admin', 'Админ']].forEach(([v, label]) => {
+  [['people', '👥\nЛюди'], ['duty', 'ℹ️\nИнфо'], ['log', '📜\nИстория'], ['chat', '💬\nЧат'], ['admin', '⚙️\nАдмин']].forEach(([v, label]) => {
     if (v === 'admin' && !admin) return;
     const b = el('button', v === view ? 'on' : '', label);
     if (v === 'chat' && unread) b.appendChild(el('span', 'badge', unread > 99 ? '99+' : unread));
@@ -291,7 +394,8 @@ function render() {
     card.appendChild(el('small', '', time(l.at) + ', отметил ' + l.by));
     $('log').appendChild(card);
   });
-  if (!$('log').firstChild) $('log').textContent = 'Изменений не было';
+  if (!can('canLog')) $('log').textContent = 'Доступ к истории закрыт администратором';
+  else if (!$('log').firstChild) $('log').textContent = 'Изменений не было';
   $('chat').textContent = '';
   const myId = auth.currentUser?.uid, ems = ['👍', '❤️', '😂', '😮'];
   const hue = n => 'hsl(' + ([...n].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 360) + ',55%,38%)';
@@ -325,35 +429,19 @@ function render() {
   });
   $('replying').hidden = !replyTo;
   $('replying').textContent = replyTo ? '↩ ' + replyTo.nick + ': ' + replyTo.text + ' (нажмите, чтобы отменить)' : '';
-  $('text').disabled = $('send').disabled = closed && !admin;
-  $('text').placeholder = closed && !admin ? 'Чат закрыт' : 'Сообщение';
+  const mute = !can('canChat');
+  $('text').disabled = $('send').disabled = mute || (closed && !admin);
+  $('text').placeholder = mute ? 'Вам запрещено писать в чат' : closed && !admin ? 'Чат закрыт' : 'Сообщение';
+  $('noticecard').hidden = !can('canNotice');
   const shown = people.filter(p => !tab || p.tab === tab);
   $('summary').textContent = 'На месте: ' + shown.filter(p => st(p).here).length + ' из ' + shown.length;
-  const on = members.filter(m => m.seen && Date.now() - m.seen.toMillis() < 150000);
-  $('online').textContent = admin ? 'В приложении сейчас: ' + on.length + ' (' + on.map(m => m.nick).join(', ') + '). Всего входили: ' + members.length : '';
-  $('users').textContent = '';
-  const selfId = auth.currentUser?.uid, when = t => t ? t.toDate().toLocaleString('ru-RU', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
-  members.slice().sort((a, b) => (b.seen?.toMillis() || 0) - (a.seen?.toMillis() || 0)).forEach(m => {
-    const row = el('div', 'row'), box = el('input', ''), live = m.seen && Date.now() - m.seen.toMillis() < 150000;
-    box.readOnly = true;
-    box.value = (live ? '🟢 ' : '⚪ ') + (m.nick || '?') + (m.banned ? ' · забанен' : ' · ' + when(m.seen));
-    if (m.banned) box.style.color = '#b3261e';
-    row.appendChild(box);
-    if (m.id !== selfId) {
-      const b = el('button', m.banned ? 'edit' : 'del', m.banned ? 'Разбан' : '🚫');
-      b.style.width = m.banned ? '80px' : '48px';
-      const flip = () => db.collection('members').doc(m.id).update({ banned: !m.banned }).catch(fail);
-      if (m.banned) b.onclick = flip; else twice(b, flip);
-      row.appendChild(b);
-    }
-    $('users').appendChild(row);
-  });
+  if (admin && view === 'admin') renderAdmin();
   const level = danger();
   $('mark').style.left = level * 10 + '%';
   $('level').textContent = 'Обстановка: ' + verdict(level);
   renderDuty();
   $('tools').hidden = !admin;
-  $('sort').textContent = sorting ? 'Готово' : '↕ Изменить порядок';
+  $('sort').textContent = sorting ? '✔ Готово' : '↕ Порядок';
   const q = $('search').value.trim().toLowerCase();
   const found = shown.filter(p => p.name.toLowerCase().includes(q));
   $('list').textContent = '';
@@ -385,8 +473,7 @@ function close() { stops.forEach(f => f()); stops = []; clearInterval(timer); ad
 function lost(e) { close(); save('ok', ''); screen(false); say('Нет доступа, введите пароль снова: ' + e.code); }
 function open() {
   close(); view = 'people'; if (!load('read')) save('read', String(Date.now())); $('edit').hidden = $('pick').hidden = true; screen(true);
-  const me = db.collection('members').doc(auth.currentUser.uid);
-  const beat = () => me.update({ nick, seen: now() }).catch(() => {});
+  const beat = () => db.collection('devices').doc(dev).set({ nick, seen: now() }, { merge: true }).catch(() => {});
   beat();
   timer = setInterval(() => { beat(); render(); }, 60000);
   const data = s => s.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }));
@@ -394,13 +481,21 @@ function open() {
   stops.push(db.collection('people').onSnapshot({ includeMetadataChanges: true }, s => { cached = s.metadata.fromCache; say(''); people = data(s).sort((a, b) => (a.order ?? 1e9) - (b.order ?? 1e9) || byName(a, b)); render(); }, lost));
   stops.push(db.collection('tabs').onSnapshot(s => { tabs = data(s).sort(byName); render(); }, lost));
   const since = firebase.firestore.Timestamp.fromMillis(Date.now() - 21600000);
-  stops.push(db.collection('log').where('at', '>', since).orderBy('at', 'desc').onSnapshot(s => { logs = data(s); render(); }, lost));
+  const subLog = () => stops.push(db.collection('log').where('at', '>', since).orderBy('at', 'desc').onSnapshot(s => { logs = data(s); render(); }, () => { logs = []; render(); }));
+  subLog();
   stops.push(db.collection('chat').orderBy('at', 'desc').limit(100).onSnapshot(s => { msgs = data(s); render(); if (view === 'chat') window.scrollTo(0, document.body.scrollHeight); }, lost));
   stops.push(db.collection('config').doc('chat').onSnapshot(d => { closed = !!(d.exists && d.data().closed); render(); }, lost));
   stops.push(db.collection('statuses').onSnapshot(s => { custom = data(s); render(); }, lost));
   stops.push(db.collection('config').doc('duty').onSnapshot(d => { duty = d.data() || {}; render(); }, lost));
+  stops.push(db.collection('roster').onSnapshot(s => { roster = data(s).sort(byName); render(); }, lost));
+  let prevLog = true;
+  stops.push(db.collection('devices').doc(dev).onSnapshot(d => {
+    perm = d.data() || {};
+    if (!prevLog && perm.canLog !== false) subLog();
+    prevLog = perm.canLog !== false; render();
+  }, () => {}));
   stops.push(db.collection('config').doc('notice').onSnapshot(d => { notice = d.data() || {}; if (document.activeElement !== $('ntext')) $('ntext').value = notice.text || ''; render(); }, lost));
-  stops.push(db.collection('members').onSnapshot(s => {
+  stops.push(db.collection('devices').onSnapshot(s => {
     if (!admin) db.collection('log').where('at', '<', since).limit(400).get().then(q => q.forEach(d => d.ref.delete()));
     admin = true; members = data(s); render();
   }, () => {}));
@@ -413,7 +508,8 @@ $('enter').onclick = async () => {
   say('Входим…');
   try {
     const user = auth.currentUser || (await auth.signInAnonymously()).user;
-    await db.collection('members').doc(user.uid).set({ pin, nick });
+    await db.collection('members').doc(user.uid).set({ pin, nick, dev });
+    await db.collection('devices').doc(dev).set({ nick, nicks: firebase.firestore.FieldValue.arrayUnion(nick), seen: now() }, { merge: true });
     save('nick', nick); save('ok', '1'); $('pin').value = ''; say('');
     open();
   } catch (e) {
@@ -432,6 +528,7 @@ $('esave').onclick = () => {
   const data = { name };
   if (!$('etab').hidden) Object.assign(data, { tab: $('etab').value, danger: +$('edanger').value });
   if (!$('estatus').hidden) Object.assign(data, { color: $('ecolor').value, here: $('ehere').checked });
+  if (!$('edl').hidden) data.danger = +$('edanger').value;
   editing.set(data, { merge: true }).catch(fail);
   $('edit').hidden = true;
 };
@@ -449,6 +546,13 @@ $('replying').onclick = () => { replyTo = null; render(); };
 $('nsave').onclick = () => db.collection('config').doc('notice').set({ text: $('ntext').value.trim(), by: nick }).catch(fail);
 $('nclear').onclick = () => db.collection('config').doc('notice').set({ text: '', by: nick }).catch(fail);
 addEventListener('online', render); addEventListener('offline', render);
+$('back').onclick = () => { adminSec = ''; render(); };
+$('radd').onclick = () => {
+  const name = $('rname').value.trim();
+  if (!name) return;
+  $('rname').value = '';
+  db.collection('roster').add({ name, danger: +$('rdanger').value }).catch(fail);
+};
 $('addst').onclick = () => {
   const name = $('stname').value.trim();
   if (!name) return;
