@@ -55,6 +55,46 @@ nav button{white-space:pre-line;line-height:1.25}
 .dev.banned{background:#fdeceb}
 .dev .top{display:flex;justify-content:space-between;align-items:center}
 #toast{position:fixed;left:16px;right:16px;bottom:90px;z-index:6;padding:12px;border-radius:12px;background:var(--ink);color:#fff;text-align:center}
+.row[data-id]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.row[data-id] input{pointer-events:none}
+.row.drag{position:relative;z-index:3;transform:scale(1.03);filter:drop-shadow(0 6px 10px #0004)}
+nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;text-align:center;font-size:12px}
+.tile{min-height:116px;justify-content:flex-start;gap:4px}
+.tile b{display:flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;margin-bottom:6px;border-radius:12px;background:#e3f4ea;font-size:24px;line-height:1;font-style:normal}
+.tile span{font-weight:700;line-height:1.2}
+.tile small{line-height:1.3;color:#6b7f82}
+.subhead h2{font-size:20px;line-height:1.2}
+#stkgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-height:230px;overflow:auto;margin-top:8px}
+#stkgrid>*{width:100%;aspect-ratio:1;object-fit:contain;border-radius:10px;background:#f3f6f6}
+.bubble.stk{padding:0;background:none}
+.bubble.stk img,.bubble.stk video{display:block;max-width:180px;max-height:180px;border-radius:12px}
+.msg{position:relative;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.msg::after{content:'↩';position:absolute;right:8px;top:50%;width:30px;height:30px;margin-top:-15px;line-height:30px;text-align:center;border-radius:50%;background:#0003;color:#fff;opacity:0;transition:opacity .15s;pointer-events:none}
+.msg.pull::after{opacity:1}
+.bubble{position:relative;padding:7px 11px 5px;box-shadow:0 1px 2px #0001}
+.bubble.stk{box-shadow:none}
+.txt{white-space:pre-wrap}
+.foot{display:block;text-align:right;margin:2px 0 0 14px;font-size:11px;color:#6b7f82}
+.rx{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.mine .rx{justify-content:flex-end}
+.pill{width:auto;margin:0;padding:3px 9px;font-size:13px;border-radius:12px;background:#fff;color:var(--ink);font-weight:500;box-shadow:0 1px 2px #0002}
+.pill.on{background:#d7f0e3}
+.flash .bubble{animation:flash 1.2s}
+@keyframes flash{0%,60%{box-shadow:0 0 0 3px #1f9d6299}100%{box-shadow:0 1px 2px #0001}}
+@keyframes up{from{transform:translateY(24px);opacity:0}}
+#menu{position:fixed;inset:0;z-index:7;background:#0006}
+#menucard{position:absolute;left:16px;right:16px;bottom:90px;padding:8px;border-radius:20px;background:#fff;animation:up .18s}
+.rxbar{display:flex;justify-content:space-between;padding:4px 0 8px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+.rxbar button{width:auto;margin:0;padding:6px 8px;font-size:26px;background:none;border-radius:12px}
+.rxbar button.on{background:#d7f0e3}
+.act{display:block;margin:0;padding:13px 12px;background:none;color:var(--ink);font-weight:500;text-align:left}
+.act.red{color:#b3261e}
+#composer{position:sticky;bottom:58px;z-index:2;padding:8px 0 4px;background:#f3f6f6}
+#inputrow{align-items:center;gap:6px}
+#inputrow input{flex:1;margin:0;padding:12px 16px;border-radius:24px}
+#inputrow button{flex:none;width:46px;height:46px;margin:0;padding:0;border-radius:50%;font-size:20px}
+#send{background:var(--green)}
+#down{position:fixed;right:16px;bottom:140px;z-index:3;width:44px;height:44px;margin:0;padding:0;border-radius:50%;background:#fff;color:var(--ink);font-size:22px;box-shadow:0 2px 8px #0003}
 .badge{display:inline-block;min-width:18px;margin-left:5px;padding:1px 5px;border-radius:9px;background:#d9463b;color:#fff;font-size:12px;font-weight:700}
 #gauge{position:relative;height:10px;margin:22px 0 8px;border-radius:5px;background:linear-gradient(90deg,#1f9d62,#e0b000,#d9463b)}
 #mark{position:absolute;top:-5px;width:6px;height:20px;margin-left:-3px;border-radius:3px;background:#fff;transition:left .5s}
@@ -80,6 +120,8 @@ nav button.on{color:var(--green);box-shadow:inset 0 3px var(--green)}
 </div>
 <div id="offline" hidden>Нет связи: данные могут быть неактуальны</div>
 <div id="toast" hidden></div>
+<div id="menu" hidden><div id="menucard"></div></div>
+<button id="down" hidden>⌄</button>
 <div id="main" hidden>
   <div id="notice" hidden></div>
   <section id="v-people">
@@ -89,7 +131,7 @@ nav button.on{color:var(--green);box-shadow:inset 0 3px var(--green)}
     <input id="search" placeholder="🔍 Поиск по имени">
     <div id="tabs"></div>
     <div id="list"></div>
-    <div id="tools" class="chips" hidden><button id="sort" class="chip on"></button><button id="report" class="chip on">Сводка в чат</button><button id="reset" class="chip">Сбросить всех</button></div>
+    <div id="tools" class="chips" hidden><small id="sort" style="width:100%">☝ Удерживайте строку и перетаскивайте, чтобы менять порядок</small><button id="report" class="chip on">Сводка в чат</button><button id="reset" class="chip">Сбросить всех</button></div>
   </section>
   <section id="v-duty" hidden>
     <div class="card"><h3>Сейчас на смене</h3><div id="now"></div></div>
@@ -106,8 +148,14 @@ nav button.on{color:var(--green);box-shadow:inset 0 3px var(--green)}
   <section id="v-chat" hidden>
     <h2>Чат</h2>
     <div id="chat"></div>
+    <div id="composer">
+    <div id="stk" class="card" hidden>
+      <div class="row"><button id="stkadd" class="edit" hidden>➕ Добавить</button><button id="stkdel" class="edit" hidden>🗑 Удалять</button><button id="stkclose" class="edit" style="flex:none;width:48px">✕</button></div>
+      <div id="stkgrid"></div><input id="stkfile" type="file" accept="image/*,video/webm,video/mp4" hidden>
+    </div>
     <div id="replying" hidden></div>
-    <div class="row"><input id="text" maxlength="500" placeholder="Сообщение"><button id="send" style="width:70px">➤</button></div>
+    <div class="row" id="inputrow"><button id="stkbtn" class="edit">😊</button><input id="text" maxlength="500" placeholder="Сообщение"><button id="send">➤</button></div>
+    </div>
   </section>
   <section id="v-admin" hidden>
     <div id="hub"><div id="hubstat" class="hubstat"></div><div id="tiles" class="tiles"></div></div>
@@ -173,7 +221,7 @@ const auth = firebase.auth(), db = firebase.firestore();
 db.settings({ experimentalAutoDetectLongPolling: true, merge: true });
 let dev = load('dev');
 if (!dev) { dev = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36)); save('dev', dev); }
-let nick = load('nick'), openHist = {}, pres = [], showPres = false, roster = [], adminSec = '', perm = {}, toastT, stops = [], people = [], tabs = [], members = [], tab = '', admin = false, timer, logs = [], msgs = [], closed = false, view = 'people', editing, custom = [], duty = {}, sorting = false, cached = false, notice = {}, replyTo = null;
+let nick = load('nick'), openHist = {}, pres = [], showPres = false, editingMsg = null, roster = [], adminSec = '', perm = {}, toastT, stops = [], people = [], tabs = [], members = [], tab = '', admin = false, timer, logs = [], msgs = [], closed = false, view = 'people', editing, custom = [], duty = {}, sorting = false, cached = false, notice = {}, replyTo = null;
 $('nick').value = nick;
 
 function screen(main) { $('login').hidden = main; $('main').hidden = !main; }
@@ -195,8 +243,8 @@ const colors = [['#1f9d62', 'Зелёный'], ['#c5cfce', 'Серый'], ['#e09
 function statuses() {
   const all = { yes: { id: 'yes', name: 'На месте', color: '#1f9d62', here: true },
     no: { id: 'no', name: 'Отсутствует', color: '#c5cfce', here: false } };
-  custom.forEach(c => all[c.id] = c);
-  return Object.values(all);
+  custom.forEach(c => all[c.id] = { ...(all[c.id] || {}), ...c });
+  return Object.values(all).sort((a, b) => (a.order ?? 1e9) - (b.order ?? 1e9));
 }
 const st = p => { const all = statuses(); return all.find(x => x.id === (p.status || (p.present ? 'yes' : 'no'))) || all.find(x => x.id === 'no'); };
 ['newdanger', 'edanger', 'rdanger'].forEach(id => { for (let i = 0; i <= 10; i++) $(id).add(new Option(i, i)); });
@@ -242,6 +290,136 @@ function move(shown, i, step) {
   all.forEach((p, n) => batch.update(db.collection('people').doc(p.id), { order: n }));
   batch.commit().catch(fail);
 }
+let dragging = false, pendingRender = false, justDragged = 0;
+function sortable(box, ok, done) {
+  let row = null, timer, x0, y0;
+  box.addEventListener('touchstart', e => {
+    row = e.target.closest('.row[data-id]');
+    if (!row || !ok()) { row = null; return; }
+    const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY;
+    timer = setTimeout(() => {
+      dragging = true; row.classList.add('drag');
+      if (navigator.vibrate) navigator.vibrate(25);
+    }, 350);
+  }, { passive: true });
+  box.addEventListener('touchmove', e => {
+    if (!row) return;
+    const t = e.touches[0];
+    if (!dragging) {
+      if (Math.abs(t.clientX - x0) > 10 || Math.abs(t.clientY - y0) > 10) { clearTimeout(timer); row = null; }
+      return;
+    }
+    e.preventDefault();
+    const over = document.elementFromPoint(box.getBoundingClientRect().left + 20, t.clientY)?.closest('.row[data-id]');
+    if (over && over !== row && over.parentNode === box) {
+      const r = over.getBoundingClientRect();
+      box.insertBefore(row, t.clientY < r.top + r.height / 2 ? over : over.nextSibling);
+    }
+    if (t.clientY < 90) scrollBy(0, -12); else if (t.clientY > innerHeight - 150) scrollBy(0, 12);
+  }, { passive: false });
+  const end = () => {
+    clearTimeout(timer);
+    if (dragging && row) {
+      row.classList.remove('drag');
+      justDragged = Date.now();
+      done([...box.children].map(c => c.dataset.id).filter(Boolean));
+    }
+    dragging = false; row = null;
+    if (pendingRender) { pendingRender = false; render(); }
+  };
+  box.addEventListener('touchend', end);
+  box.addEventListener('touchcancel', end);
+  box.addEventListener('contextmenu', e => e.preventDefault());
+  box.addEventListener('click', e => { if (Date.now() - justDragged < 500) { e.stopPropagation(); e.preventDefault(); } }, true);
+}
+function savePeopleOrder(ids) {
+  const shown = people.filter(p => !tab || p.tab === tab).map(p => p.id);
+  let k = 0;
+  const next = people.map(p => p.id).map(id => shown.includes(id) ? ids[k++] : id);
+  const batch = db.batch();
+  next.forEach((id, n) => batch.update(db.collection('people').doc(id), { order: n }));
+  batch.commit().catch(fail);
+}
+function saveStatusOrder(ids) {
+  const batch = db.batch();
+  ids.forEach((id, n) => batch.set(db.collection('statuses').doc(id), { order: n }, { merge: true }));
+  batch.commit().catch(fail);
+}
+let stickers = [], stkOpen = false, stkDel = false, stkSub = null;
+const stkCache = {}, stkLoading = {};
+function stkEl(x) {
+  if (!x.data) return el('div', '', '[стикер удалён]');
+  const e = document.createElement(x.kind === 'video' ? 'video' : 'img');
+  e.src = x.data;
+  if (x.kind === 'video') { e.muted = e.loop = e.autoplay = e.playsInline = true; }
+  return e;
+}
+function stickerNode(id) {
+  const x = stkCache[id] || stickers.find(y => y.id === id);
+  if (x) { stkCache[id] = x; return stkEl(x); }
+  if (!stkLoading[id]) {
+    stkLoading[id] = 1;
+    db.collection('stickers').doc(id).get()
+      .then(d => { stkCache[id] = d.exists ? { id, ...d.data() } : { id, data: '' }; render(); }).catch(() => {});
+  }
+  return el('div', '', '…');
+}
+function renderStickers() {
+  $('stk').hidden = !stkOpen;
+  $('stkadd').hidden = $('stkdel').hidden = !admin;
+  $('stkdel').textContent = stkDel ? '✔ Готово' : '🗑 Удалять';
+  $('stkgrid').textContent = stickers.length ? '' : (admin ? 'Пока пусто: добавьте картинки, GIF или WEBM' : 'Пока пусто');
+  stickers.forEach(x => {
+    const e = stkEl(x);
+    e.onclick = () => {
+      if (stkDel && admin) return db.collection('stickers').doc(x.id).delete().catch(fail);
+      stkOpen = false; renderStickers();
+      db.collection('chat').add({ text: '', sticker: x.id, nick, uid: auth.currentUser.uid, at: now(), ...(replyTo ? { reply: replyTo } : {}) }).catch(fail);
+      replyTo = null; render();
+    };
+    $('stkgrid').appendChild(e);
+  });
+}
+const EMS = ['👍', '❤️', '😂', '😮', '😢', '🔥', '👎'];
+const closeMenu = () => $('menu').hidden = true;
+function react(m, k) {
+  const id = auth.currentUser.uid, cur = msgs.find(x => x.id === m.id) || m, list = cur['r' + k] || [];
+  const F = firebase.firestore.FieldValue;
+  db.collection('chat').doc(m.id).update({ ['r' + k]: list.includes(id) ? F.arrayRemove(id) : F.arrayUnion(id) }).catch(fail);
+}
+function startReply(m) {
+  editingMsg = null; replyTo = { id: m.id, nick: m.nick, text: (m.text || '[стикер]').slice(0, 60) };
+  render(); $('text').focus();
+}
+function startEdit(m) { replyTo = null; editingMsg = m; $('text').value = m.text; render(); $('text').focus(); }
+function copyText(t) {
+  const done = () => toast('Скопировано');
+  if (navigator.clipboard) navigator.clipboard.writeText(t).then(done).catch(() => toast('Не удалось скопировать'));
+  else { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); done(); }
+}
+function jumpTo(id) {
+  const n = id && document.querySelector('.msg[data-id="' + id + '"]');
+  if (!n) return toast('Сообщение не найдено среди последних');
+  n.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  n.classList.add('flash'); setTimeout(() => n.classList.remove('flash'), 1300);
+}
+function openMenu(m) {
+  const me = auth.currentUser?.uid, card = $('menucard');
+  card.textContent = '';
+  const bar = el('div', 'rxbar');
+  EMS.forEach((e, k) => {
+    const b = el('button', (m['r' + k] || []).includes(me) ? 'on' : '', e);
+    b.onclick = () => { closeMenu(); react(m, k); };
+    bar.appendChild(b);
+  });
+  card.appendChild(bar);
+  const act = (label, fn, cls) => { const b = el('button', 'act ' + (cls || ''), label); b.onclick = () => { closeMenu(); fn(); }; card.appendChild(b); };
+  act('↩ Ответить', () => startReply(m));
+  if (m.text) act('📋 Копировать', () => copyText(m.text));
+  if (m.uid === me && m.text && !m.sticker) act('✏️ Изменить', () => startEdit(m));
+  if (m.uid === me || admin) act('🗑 Удалить', () => db.collection('chat').doc(m.id).delete().catch(fail), 'red');
+  $('menu').hidden = false;
+}
 function go(v) { if (v === 'admin' && view === 'admin') adminSec = ''; view = v; render(); if (v === 'chat') window.scrollTo(0, document.body.scrollHeight); }
 function fill(select, value) {
   select.textContent = '';
@@ -286,7 +464,7 @@ function pick(p) {
   $('options').appendChild(c);
   $('pick').hidden = false;
 }
-const titles = { people: '👥 Люди и вкладки', statuses: '🏷 Статусы', devices: '📱 Устройства', roster: '⭐ Состав «Инфо»', chat: '💬 Чат' };
+const titles = { people: '👥 Люди и вкладки', statuses: '🎨 Статусы', devices: '📱 Устройства', roster: '⭐ Состав «Инфо»', chat: '💬 Чат' };
 const live = m => m.seen && Date.now() - m.seen.toMillis() < 150000;
 const when = t => t ? t.toDate().toLocaleString('ru-RU', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
 const perms = [['canStatus', '✔ Статусы'], ['canChat', '💬 Чат'], ['canNotice', '📌 Объявления'], ['canLog', '📜 История']];
@@ -326,7 +504,7 @@ function renderAdmin() {
   $('subtitle').textContent = titles[adminSec] || '';
   document.querySelectorAll('.pane').forEach(p => p.hidden = p.dataset.p !== adminSec);
   $('tiles').textContent = '';
-  [['people', '👥', 'Люди и вкладки', people.length + ' чел., вкладок: ' + tabs.length], ['statuses', '🏷', 'Статусы', statuses().length + ' шт.'],
+  [['people', '👥', 'Люди и вкладки', people.length + ' чел., вкладок: ' + tabs.length], ['statuses', '🎨', 'Статусы', statuses().length + ' шт.'],
    ['devices', '📱', 'Устройства', members.length + ' шт.'], ['roster', '⭐', 'Состав «Инфо»', roster.length + ' чел.'],
    ['chat', '💬', 'Чат', closed ? 'закрыт' : 'открыт']].forEach(([k, icon, label, sub]) => {
     const b = el('button', 'tile');
@@ -345,6 +523,7 @@ function renderAdmin() {
   renderDevices();
 }
 function render() {
+  if (dragging) { pendingRender = true; return; }
   if (!tabs.some(t => t.id === tab)) tab = '';
   if (view === 'admin' && !admin) view = 'people';
   ['people', 'duty', 'log', 'chat', 'admin'].forEach(v => $('v-' + v).hidden = v !== view);
@@ -357,7 +536,7 @@ function render() {
   const seen = +load('read') || 0;
   const unread = view === 'chat' ? 0 : msgs.filter(m => ms(m) > seen && m.uid !== auth.currentUser?.uid).length;
   $('nav').textContent = '';
-  [['people', '👥\nЛюди'], ['duty', 'ℹ️\nИнфо'], ['log', '📜\nИстория'], ['chat', '💬\nЧат'], ['admin', '⚙️\nАдмин']].forEach(([v, label]) => {
+  [['people', '👥\nЛюди'], ['duty', '📋\nИнфо'], ['log', '📜\nИстория'], ['chat', '💬\nЧат'], ['admin', '🛠\nАдмин']].forEach(([v, label]) => {
     if (v === 'admin' && !admin) return;
     const b = el('button', v === view ? 'on' : '', label);
     if (v === 'chat' && unread) b.appendChild(el('span', 'badge', unread > 99 ? '99+' : unread));
@@ -383,6 +562,7 @@ function render() {
   $('stlist').textContent = '';
   statuses().forEach(x => {
     const row = el('div', 'row'), name = el('input', ''), b = el('button', 'edit', '✎');
+    row.dataset.id = x.id;
     name.value = x.name; name.readOnly = true; name.style.borderLeft = '8px solid ' + x.color;
     b.onclick = () => edit('statuses', x);
     row.append(name, b);
@@ -398,40 +578,42 @@ function render() {
   if (!can('canLog')) $('log').textContent = 'Доступ к истории закрыт администратором';
   else if (!$('log').firstChild) $('log').textContent = 'Изменений не было';
   $('chat').textContent = '';
-  const myId = auth.currentUser?.uid, ems = ['👍', '❤️', '😂', '😮'];
+  const myId = auth.currentUser?.uid;
   const hue = n => 'hsl(' + ([...n].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 360) + ',55%,38%)';
   let day = '', prev = null;
   msgs.slice().reverse().forEach(m => {
     const d = m.at ? m.at.toDate() : new Date(), dl = d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
     if (dl !== day) { day = dl; prev = null; $('chat').appendChild(el('div', 'day', dl)); }
     const mine = m.uid === myId, wrap = el('div', 'msg' + (mine ? ' mine' : '')), bubble = el('div', 'bubble');
+    const sn = m.sticker ? stickerNode(m.sticker) : null;
+    wrap.dataset.id = m.id;
+    if (sn) bubble.classList.add('stk');
     if (!mine && prev !== m.uid) { const n = el('b', '', m.nick); n.style.color = hue(m.nick); bubble.appendChild(n); }
     prev = m.uid;
-    if (m.reply) bubble.appendChild(el('div', 'quote', m.reply.nick + ': ' + m.reply.text));
-    bubble.append(el('div', '', m.text), el('small', '', time(m.at)));
-    const bar = el('div', 'bar');
-    ems.forEach((e, i) => {
-      const list = m['r' + i] || [], has = list.includes(myId);
-      const b = el('button', has ? 'on' : '', e + (list.length ? ' ' + list.length : ''));
-      const op = has ? firebase.firestore.FieldValue.arrayRemove(myId) : firebase.firestore.FieldValue.arrayUnion(myId);
-      b.onclick = () => db.collection('chat').doc(m.id).update({ ['r' + i]: op }).catch(fail);
-      bar.appendChild(b);
-    });
-    const r = el('button', '', '↩');
-    r.onclick = () => { replyTo = { nick: m.nick, text: m.text.slice(0, 60) }; render(); $('text').focus(); };
-    bar.appendChild(r);
-    if (admin) {
-      const x = el('button', 'del', '✕');
-      twice(x, () => db.collection('chat').doc(m.id).delete().catch(fail));
-      bar.appendChild(x);
+    if (m.reply) {
+      const q = el('div', 'quote', m.reply.nick + ': ' + m.reply.text);
+      q.onclick = () => jumpTo(m.reply.id);
+      bubble.appendChild(q);
     }
-    wrap.append(bubble, bar);
+    bubble.append(sn || el('div', 'txt', m.text), el('small', 'foot', (m.edited ? 'изм. ' : '') + time(m.at)));
+    wrap.appendChild(bubble);
+    const rx = el('div', 'rx');
+    EMS.forEach((e, k) => {
+      const list = m['r' + k] || [];
+      if (!list.length) return;
+      const b = el('button', 'pill' + (list.includes(myId) ? ' on' : ''), e + ' ' + list.length);
+      b.onclick = () => react(m, k);
+      rx.appendChild(b);
+    });
+    if (rx.firstChild) wrap.appendChild(rx);
     $('chat').appendChild(wrap);
   });
-  $('replying').hidden = !replyTo;
-  $('replying').textContent = replyTo ? '↩ ' + replyTo.nick + ': ' + replyTo.text + ' (нажмите, чтобы отменить)' : '';
+  if (view !== 'chat') $('down').hidden = true;
+  const barText = editingMsg ? '✏️ Редактирование (нажмите, чтобы отменить)' : replyTo ? '↩ ' + replyTo.nick + ': ' + replyTo.text + ' (нажмите, чтобы отменить)' : '';
+  $('replying').hidden = !barText;
+  $('replying').textContent = barText;
   const mute = !can('canChat');
-  $('text').disabled = $('send').disabled = mute || (closed && !admin);
+  $('text').disabled = $('send').disabled = $('stkbtn').disabled = mute || (closed && !admin);
   $('text').placeholder = mute ? 'Вам запрещено писать в чат' : closed && !admin ? 'Чат закрыт' : 'Сообщение';
   $('noticecard').hidden = !can('canNotice');
   const shown = people.filter(p => !tab || p.tab === tab);
@@ -448,7 +630,6 @@ function render() {
   if (showPres && !onl.length) $('preslist').textContent = 'Сейчас никого';
   renderDuty();
   $('tools').hidden = !admin;
-  $('sort').textContent = sorting ? '✔ Готово' : '↕ Порядок';
   const q = $('search').value.trim().toLowerCase();
   const found = shown.filter(p => p.name.toLowerCase().includes(q));
   $('list').textContent = '';
@@ -460,6 +641,7 @@ function render() {
       (p.updatedAt ? p.updatedAt.toDate().toLocaleString('ru-RU') : '')));
     b.append(dot, info);
     b.onclick = () => pick(p);
+    row.dataset.id = p.id;
     row.appendChild(b);
     if (admin && sorting) {
       [['↑', -1], ['↓', 1]].forEach(([label, step]) => {
@@ -476,7 +658,7 @@ function render() {
   });
 }
 
-function close() { stops.forEach(f => f()); stops = []; clearInterval(timer); admin = false; members = []; }
+function close() { stops.forEach(f => f()); stops = []; clearInterval(timer); admin = false; members = []; stkSub = null; stkOpen = false; }
 function lost(e) { close(); save('ok', ''); screen(false); say('Нет доступа, введите пароль снова: ' + e.code); }
 function open() {
   close(); view = 'people'; if (!load('read')) save('read', String(Date.now())); $('edit').hidden = $('pick').hidden = true; screen(true);
@@ -493,7 +675,9 @@ function open() {
   const since = firebase.firestore.Timestamp.fromMillis(Date.now() - 21600000);
   const subLog = () => stops.push(db.collection('log').where('at', '>', since).orderBy('at', 'desc').onSnapshot(s => { logs = data(s); render(); }, () => { logs = []; render(); }));
   subLog();
-  stops.push(db.collection('chat').orderBy('at', 'desc').limit(100).onSnapshot(s => { msgs = data(s); render(); if (view === 'chat') window.scrollTo(0, document.body.scrollHeight); }, lost));
+  stops.push(db.collection('chat').orderBy('at', 'desc').limit(100).onSnapshot(s => { const near = document.body.scrollHeight - scrollY - innerHeight < 250;
+    msgs = data(s); render();
+    if (view === 'chat' && (near || msgs[0]?.uid === auth.currentUser?.uid)) window.scrollTo(0, document.body.scrollHeight); }, lost));
   stops.push(db.collection('config').doc('chat').onSnapshot(d => { closed = !!(d.exists && d.data().closed); render(); }, lost));
   stops.push(db.collection('statuses').onSnapshot(s => { custom = data(s); render(); }, lost));
   stops.push(db.collection('config').doc('duty').onSnapshot(d => { duty = d.data() || {}; render(); }, lost));
@@ -551,14 +735,94 @@ $('send').onclick = () => {
   const text = $('text').value.trim();
   if (!text) return;
   $('text').value = '';
+  if (editingMsg) { const id = editingMsg.id; editingMsg = null; render(); return db.collection('chat').doc(id).update({ text, edited: true }).catch(fail); }
   db.collection('chat').add({ text, nick, uid: auth.currentUser.uid, at: now(), ...(replyTo ? { reply: replyTo } : {}) }).catch(fail);
   replyTo = null; render();
 };
 $('text').onkeydown = e => { if (e.key === 'Enter') $('send').click(); };
-$('replying').onclick = () => { replyTo = null; render(); };
+$('replying').onclick = () => { replyTo = null; if (editingMsg) { editingMsg = null; $('text').value = ''; } render(); };
 $('nsave').onclick = () => db.collection('config').doc('notice').set({ text: $('ntext').value.trim(), by: nick }).catch(fail);
 $('nclear').onclick = () => db.collection('config').doc('notice').set({ text: '', by: nick }).catch(fail);
 addEventListener('online', render); addEventListener('offline', render);
+sortable($('list'), () => admin && view === 'people' && !$('search').value, savePeopleOrder);
+sortable($('stlist'), () => admin, saveStatusOrder);
+$('stkbtn').onclick = () => {
+  stkOpen = !stkOpen;
+  if (stkOpen && !stkSub) {
+    stkSub = db.collection('stickers').orderBy('at').onSnapshot(q => {
+      stickers = q.docs.map(d => ({ id: d.id, ...d.data() })); renderStickers(); render();
+    }, () => {});
+    stops.push(stkSub);
+  }
+  renderStickers();
+};
+$('stkclose').onclick = () => { stkOpen = false; renderStickers(); };
+$('stkdel').onclick = () => { stkDel = !stkDel; renderStickers(); };
+$('stkadd').onclick = () => $('stkfile').click();
+$('stkfile').onchange = async () => {
+  const f = $('stkfile').files[0];
+  $('stkfile').value = '';
+  if (!f) return;
+  try {
+    const kind = f.type.startsWith('video') ? 'video' : 'img';
+    let data;
+    if (kind === 'img' && f.type !== 'image/gif') {
+      const bmp = await createImageBitmap(f), k = Math.min(1, 256 / Math.max(bmp.width, bmp.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      data = c.toDataURL('image/webp', 0.85);
+    } else {
+      if (f.size > 350000) return toast('Файл больше 350 КБ: сожмите или выберите короче');
+      data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f); });
+    }
+    await db.collection('stickers').add({ data, kind, name: f.name.slice(0, 40), at: now() });
+    toast('Добавлено');
+  } catch (e) { toast('Не удалось добавить файл'); }
+};
+$('menu').onclick = e => { if (e.target === $('menu')) closeMenu(); };
+addEventListener('scroll', () => { $('down').hidden = view !== 'chat' || document.body.scrollHeight - scrollY - innerHeight < 400; }, { passive: true });
+$('down').onclick = () => scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+(function () {
+  const box = $('chat');
+  let msg = null, x0, y0, timer, swiping, long, last = { id: '', t: 0 };
+  const byId = id => msgs.find(m => m.id === id);
+  const reset = () => { clearTimeout(timer); if (msg) { const b = msg.querySelector('.bubble'); if (b) b.style.transform = ''; msg.classList.remove('pull'); } msg = null; };
+  box.addEventListener('touchstart', e => {
+    msg = e.target.closest('.msg[data-id]');
+    if (!msg || e.target.closest('.pill, .quote')) { msg = null; return; }
+    const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; swiping = long = false;
+    timer = setTimeout(() => {
+      long = true; if (navigator.vibrate) navigator.vibrate(20);
+      const m = byId(msg.dataset.id); if (m) openMenu(m);
+    }, 420);
+  }, { passive: true });
+  box.addEventListener('touchmove', e => {
+    if (!msg) return;
+    const t = e.touches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+    if (!swiping && (Math.abs(dy) > 10 || (Math.abs(dx) > 10 && Math.abs(dx) < Math.abs(dy)))) { reset(); return; }
+    if (!swiping && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.5) { clearTimeout(timer); swiping = true; }
+    if (swiping) {
+      e.preventDefault();
+      const x = Math.max(-80, Math.min(0, dx));
+      msg.querySelector('.bubble').style.transform = 'translateX(' + x + 'px)';
+      msg.classList.toggle('pull', x < -55);
+    }
+  }, { passive: false });
+  box.addEventListener('touchend', e => {
+    clearTimeout(timer);
+    if (!msg) return;
+    const id = msg.dataset.id, pulled = msg.classList.contains('pull'), wasLong = long, wasSwipe = swiping;
+    reset();
+    if (wasLong) { e.preventDefault(); return; }
+    if (wasSwipe) { if (pulled && byId(id)) startReply(byId(id)); return; }
+    const t = Date.now();
+    if (last.id === id && t - last.t < 320) { if (byId(id)) react(byId(id), 1); last = { id: '', t: 0 }; if (navigator.vibrate) navigator.vibrate(10); }
+    else last = { id, t };
+  });
+  box.addEventListener('touchcancel', reset);
+  box.addEventListener('contextmenu', e => e.preventDefault());
+})();
 $('pres').onclick = () => { showPres = !showPres; render(); };
 $('back').onclick = () => { adminSec = ''; render(); };
 $('radd').onclick = () => {
@@ -577,7 +841,6 @@ const saveDuty = d => db.collection('config').doc('duty').set(d).catch(fail);
 roles.forEach(k => $(k).onchange = () => saveDuty({ ...duty, [k]: $(k).value }));
 twice($('shift'), () => saveDuty({ d: duty.nd || '', a: duty.na || '', nd: '', na: '' }));
 $('search').oninput = render;
-$('sort').onclick = () => { sorting = !sorting; render(); };
 $('report').onclick = () => {
   const name = k => person(duty[k])?.name || 'не назначен';
   const here = people.filter(p => st(p).here);
